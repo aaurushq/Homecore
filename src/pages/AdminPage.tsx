@@ -1,0 +1,1199 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  ExternalLink,
+  IndianRupee,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  MessageSquare,
+  Package,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  ShoppingBag,
+  Tag,
+  Trash2,
+  Users,
+  X,
+  Pencil,
+} from 'lucide-react';
+import { BRAND, CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
+import { useStore } from '../context/StoreContext';
+import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } from '../types/store';
+
+type AdminTab = 'overview' | 'products' | 'orders' | 'coupons' | 'inquiries' | 'settings';
+
+const STUDIO_IMAGES = [
+  { label: 'Honey Comb Kadai', url: '/images/prod-honeycomb-kadai.jpg' },
+  { label: 'Honey Comb Fry Pan', url: '/images/prod-honeycomb-frypan.jpg' },
+  { label: 'Roti & Dosa Tawa', url: '/images/prod-roti-tawa.jpg' },
+  { label: 'Super Cuker Cooker', url: '/images/prod-pressure-cooker.jpg' },
+  { label: 'Tea & Sauce Pan', url: '/images/prod-sauce-pan.jpg' },
+  { label: 'Tasra & Tadka Duo', url: '/images/prod-tadka-tasra.jpg' },
+  { label: 'Biryani Casserole', url: '/images/prod-biryani-casserole.jpg' },
+  { label: 'Combo Master Set', url: '/images/prod-combo-set.jpg' },
+  { label: 'Hero Cookware', url: '/images/hero-cookware.jpg' },
+  { label: 'Zero-Oil Culinary', url: '/images/hero-zero-oil.jpg' },
+];
+
+const ORDER_STATUSES: OrderRecord['status'][] = [
+  'Confirmed',
+  'Packed',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+];
+
+const ADMIN_CREDENTIAL_HASH =
+  '3611a7b894fb02452f2b4c379df0b17bd6c3532783c272afd7bbc4fdd63e5ea2';
+const SESSION_KEY = 'hc_portal_session';
+const SESSION_TTL_MS = 30 * 60 * 1000;
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export const AdminPage: React.FC = () => {
+  const {
+    products,
+    orders,
+    coupons,
+    inquiries,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    updateOrderStatus,
+    addCoupon,
+    toggleCouponActive,
+    deleteCoupon,
+    toggleInquiryStatus,
+    resetStoreData,
+  } = useStore();
+
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      const exp = Number(raw);
+      if (!Number.isFinite(exp) || Date.now() > exp) {
+        sessionStorage.removeItem(SESSION_KEY);
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const [emailInput, setEmailInput] = useState('');
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [productSearch, setProductSearch] = useState('');
+  const [orderSearch, setOrderSearch] = useState('');
+
+  // Product Modal State
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [pName, setPName] = useState('');
+  const [pShortName, setPShortName] = useState('');
+  const [pCategory, setPCategory] = useState<CategorySlug>('kadai');
+  const [pCollection, setPCollection] = useState<Product['collection']>('honeycomb');
+  const [pMaterial, setPMaterial] = useState<MaterialType>('Honeycomb Triply');
+  const [pPrice, setPPrice] = useState('2499');
+  const [pMrp, setPMrp] = useState('4299');
+  const [pVariantLabel, setPVariantLabel] = useState('24 cm (3.0 L)');
+  const [pWarranty, setPWarranty] = useState('5');
+  const [pImage, setPImage] = useState('/images/prod-honeycomb-kadai.jpg');
+  const [pDescription, setPDescription] = useState('');
+
+  // Coupon Form State
+  const [cCode, setCCode] = useState('');
+  const [cType, setCType] = useState<'percent' | 'flat'>('percent');
+  const [cValue, setCValue] = useState('15');
+  const [cMin, setCMin] = useState('1999');
+  const [cLabel, setCLabel] = useState('');
+
+  const totalRevenue = useMemo(
+    () => orders.reduce((sum, o) => sum + o.total, 0),
+    [orders]
+  );
+  const avgOrderValue = orders.length > 0 ? Math.round(totalRevenue / orders.length) : 0;
+  const openInquiries = inquiries.filter((i) => i.status === 'Open').length;
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.categoryLabel.toLowerCase().includes(q) ||
+        p.variants[0]?.sku.toLowerCase().includes(q)
+    );
+  }, [products, productSearch]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter(
+      (o) =>
+        o.id.toLowerCase().includes(q) ||
+        o.customer.fullName.toLowerCase().includes(q) ||
+        o.customer.city.toLowerCase().includes(q)
+    );
+  }, [orders, orderSearch]);
+
+  const customers = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; email: string; phone: string; city: string; ordersCount: number; spent: number }
+    >();
+    for (const o of orders) {
+      const key = o.customer.email.toLowerCase();
+      const prev = map.get(key);
+      if (prev) {
+        prev.ordersCount += 1;
+        prev.spent += o.total;
+      } else {
+        map.set(key, {
+          name: o.customer.fullName,
+          email: o.customer.email,
+          phone: o.customer.phone,
+          city: `${o.customer.city}, ${o.customer.state}`,
+          ordersCount: 1,
+          spent: o.total,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [orders]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (lockedUntil && Date.now() < lockedUntil) {
+      const secs = Math.ceil((lockedUntil - Date.now()) / 1000);
+      setPinError(`Too many failed attempts. Try again in ${secs}s.`);
+      return;
+    }
+    const candidate = `${emailInput.trim().toLowerCase()}:${pinInput}`;
+    const digest = await sha256Hex(candidate);
+    if (digest === ADMIN_CREDENTIAL_HASH) {
+      sessionStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_TTL_MS));
+      setUnlocked(true);
+      setPinError('');
+      setFailedAttempts(0);
+      setPinInput('');
+    } else {
+      const nextFails = failedAttempts + 1;
+      setFailedAttempts(nextFails);
+      if (nextFails >= 5) {
+        setLockedUntil(Date.now() + 30000);
+        setFailedAttempts(0);
+        setPinError('Too many failed attempts. Portal locked for 30 seconds.');
+      } else {
+        setPinError('Invalid administrator credentials.');
+      }
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    setUnlocked(false);
+    setEmailInput('');
+    setPinInput('');
+  };
+
+  const openNewProductModal = () => {
+    setEditingProduct(null);
+    setPName('');
+    setPShortName('');
+    setPCategory('kadai');
+    setPCollection('honeycomb');
+    setPMaterial('Honeycomb Triply');
+    setPPrice('2499');
+    setPMrp('4299');
+    setPVariantLabel('24 cm (3.0 L)');
+    setPWarranty('5');
+    setPImage('/images/prod-honeycomb-kadai.jpg');
+    setPDescription('3-layer Triply Stainless Steel cookware engineered for zero-oil cooking.');
+    setProductModalOpen(true);
+  };
+
+  const openEditProductModal = (p: Product) => {
+    setEditingProduct(p);
+    setPName(p.name);
+    setPShortName(p.shortName);
+    setPCategory(p.category);
+    setPCollection(p.collection);
+    setPMaterial(p.material);
+    setPPrice(String(p.variants[0]?.price || 1999));
+    setPMrp(String(p.variants[0]?.mrp || 2999));
+    setPVariantLabel(p.variants[0]?.label || 'Standard');
+    setPWarranty(String(p.warrantyYears));
+    setPImage(p.images[0] || '/images/prod-honeycomb-kadai.jpg');
+    setPDescription(p.description);
+    setProductModalOpen(true);
+  };
+
+  const handleSaveProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    const priceNum = Math.max(100, Number(pPrice) || 1999);
+    const mrpNum = Math.max(priceNum, Number(pMrp) || priceNum);
+    const catInfo = CATEGORIES.find((c) => c.slug === pCategory);
+    const pct = getDiscountPercent(priceNum, mrpNum);
+    const slug = (pShortName || pName)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    if (editingProduct) {
+      const updatedVariants = [...editingProduct.variants];
+      updatedVariants[0] = {
+        ...updatedVariants[0],
+        label: pVariantLabel,
+        capacityOrSize: pVariantLabel.split(' ')[0] || pVariantLabel,
+        price: priceNum,
+        mrp: mrpNum,
+      };
+      updateProduct({
+        ...editingProduct,
+        name: pName.trim(),
+        shortName: pShortName.trim() || pName.trim(),
+        category: pCategory,
+        categoryLabel: catInfo?.name || editingProduct.categoryLabel,
+        collection: pCollection,
+        material: pMaterial,
+        badge: pct > 0 ? `Save ${pct}%` : undefined,
+        warrantyYears: Number(pWarranty) || 5,
+        images: [pImage, ...editingProduct.images.slice(1)],
+        description: pDescription.trim(),
+        variants: updatedVariants,
+      });
+    } else {
+      const newId = `hc-custom-${Date.now()}`;
+      const newProd: Product = {
+        id: newId,
+        slug: `${slug}-${Date.now().toString().slice(-4)}`,
+        name: pName.trim(),
+        shortName: pShortName.trim() || pName.trim(),
+        subtitle: `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
+        category: pCategory,
+        categoryLabel: catInfo?.name || 'Cookware',
+        collection: pCollection,
+        material: pMaterial,
+        badge: pct > 0 ? `Save ${pct}%` : 'New Arrival',
+        isNew: true,
+        rating: 4.8,
+        reviewCount: 1,
+        warrantyYears: Number(pWarranty) || 5,
+        cooktops: ['Gas', 'Induction', 'Ceramic'],
+        images: [pImage],
+        description: pDescription.trim(),
+        highlights: [
+          'Food-grade 18/8 SS 304 interior',
+          'Encapsulated aluminum heat core',
+          `${pWarranty}-Year Homecores Manufacturer Warranty`,
+        ],
+        variants: [
+          {
+            id: `${newId}-v1`,
+            label: pVariantLabel,
+            capacityOrSize: pVariantLabel,
+            price: priceNum,
+            mrp: mrpNum,
+            sku: `HC-${Date.now().toString().slice(-5)}`,
+            weight: '1.60 kg',
+          },
+        ],
+        specs: [
+          { label: 'Material', value: pMaterial },
+          { label: 'Warranty', value: `${pWarranty} Years` },
+        ],
+        careTips: ['Cook on medium-low heat and wash with mild dish soap.'],
+        reviews: [],
+      };
+      addProduct(newProd);
+    }
+    setProductModalOpen(false);
+  };
+
+  const handleCreateCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = cCode.trim().toUpperCase().replace(/\s+/g, '');
+    if (!cleanCode) return;
+    const valNum = Math.max(1, Number(cValue) || 10);
+    const minNum = Math.max(0, Number(cMin) || 0);
+    const rule: CouponRule = {
+      code: cleanCode,
+      type: cType,
+      value: valNum,
+      minOrder: minNum,
+      label:
+        cLabel.trim() ||
+        `${cType === 'percent' ? `${valNum}% OFF` : `Flat ₹${valNum} OFF`} on ₹${minNum}+`,
+      active: true,
+    };
+    addCoupon(rule);
+    setCCode('');
+    setCLabel('');
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-[#FAFAFA]">
+        <form
+          onSubmit={handleLogin}
+          autoComplete="off"
+          className="w-full max-w-md bg-white rounded-3xl border border-neutral-200 p-8 shadow-xl space-y-5"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#171717] text-white flex items-center justify-center">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
+              Restricted Access
+            </p>
+            <h1 className="text-2xl font-bold mt-1">HOMECORES Portal Sign-In</h1>
+            <p className="text-xs text-neutral-500 mt-1">
+              Authorized administrators only. Unauthorized access attempts are rate-limited.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-neutral-700 mb-1.5">
+                Admin Email
+              </label>
+              <input
+                type="email"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="Enter administrator email"
+                className="w-full px-4 py-3 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-neutral-700 mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full px-4 py-3 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
+              />
+            </div>
+            {pinError && <p className="text-xs text-[#E11D48] font-medium">{pinError}</p>}
+          </div>
+          <button
+            type="submit"
+            className="w-full py-3.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-sm font-semibold transition"
+          >
+            Sign In
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[82vh] bg-[#FAFAFA] text-[#171717]">
+      {/* Admin Subheader */}
+      <div className="bg-white border-b border-neutral-200">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1 rounded-full bg-[#171717] text-white text-xs font-bold uppercase tracking-wider">
+              Admin
+            </span>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold leading-tight">
+                {BRAND.name} Store Control Center
+              </h1>
+              <p className="text-xs text-neutral-500">
+                Manage products, live orders, discount coupons &amp; customer tickets
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-neutral-300 text-xs font-semibold hover:bg-neutral-100 transition"
+            >
+              <span>View Storefront</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-semibold transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Lock</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 grid lg:grid-cols-12 gap-8">
+        {/* Sidebar Navigation */}
+        <aside className="lg:col-span-3">
+          <nav className="bg-white rounded-2xl border border-neutral-200 p-2.5 space-y-1 sticky top-24">
+            {[
+              { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+              { id: 'products', label: `Products (${products.length})`, icon: ShoppingBag },
+              { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
+              { id: 'coupons', label: `Coupons (${coupons.length})`, icon: Tag },
+              {
+                id: 'inquiries',
+                label: `Inquiries & Customers (${openInquiries} open)`,
+                icon: MessageSquare,
+              },
+              { id: 'settings', label: 'Store Settings', icon: Settings },
+            ].map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id as AdminTab)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold transition text-left ${
+                    active
+                      ? 'bg-[#171717] text-white'
+                      : 'text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Panel */}
+        <div className="lg:col-span-9 space-y-6">
+          {/* 1. OVERVIEW TAB */}
+          {activeTab === 'overview' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: 'Total Revenue',
+                    value: formatINR(totalRevenue),
+                    sub: `Avg order ${formatINR(avgOrderValue)}`,
+                    icon: IndianRupee,
+                  },
+                  {
+                    label: 'Total Orders',
+                    value: String(orders.length),
+                    sub: `${orders.filter((o) => o.status !== 'Delivered').length} active`,
+                    icon: Package,
+                  },
+                  {
+                    label: 'Active Products',
+                    value: String(products.length),
+                    sub: `${CATEGORIES.length} categories`,
+                    icon: ShoppingBag,
+                  },
+                  {
+                    label: 'Open Inquiries',
+                    value: String(openInquiries),
+                    sub: `${customers.length} unique customers`,
+                    icon: Users,
+                  },
+                ].map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-neutral-500">
+                      <span className="text-xs font-semibold">{kpi.label}</span>
+                      <kpi.icon className="w-4 h-4 text-[#E11D48]" />
+                    </div>
+                    <div className="text-xl sm:text-2xl font-bold">{kpi.value}</div>
+                    <p className="text-xs text-neutral-500">{kpi.sub}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-bold text-base">Recent Orders</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('orders')}
+                      className="text-xs font-semibold underline"
+                    >
+                      Manage all
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {orders.slice(0, 4).map((o) => (
+                      <div
+                        key={o.id}
+                        className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p className="text-sm font-bold">{o.id}</p>
+                          <p className="text-xs text-neutral-500">
+                            {o.customer.fullName} · {o.customer.city} · {formatINR(o.total)}
+                          </p>
+                        </div>
+                        <select
+                          value={o.status}
+                          onChange={(e) =>
+                            updateOrderStatus(o.id, e.target.value as OrderRecord['status'])
+                          }
+                          className="text-xs font-semibold bg-white border border-neutral-300 rounded-full px-3 py-1.5"
+                        >
+                          {ORDER_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-bold text-base">Recent Tickets &amp; Gifting</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('inquiries')}
+                      className="text-xs font-semibold underline"
+                    >
+                      View all
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {inquiries.slice(0, 3).map((inq) => (
+                      <div
+                        key={inq.id}
+                        className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold">{inq.type}</span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              inq.status === 'Open'
+                                ? 'bg-[#FFF1F2] text-[#E11D48]'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {inq.status}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold">{inq.name}</p>
+                        <p className="text-xs text-neutral-500 line-clamp-2">{inq.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* 2. PRODUCTS TAB */}
+          {activeTab === 'products' && (
+            <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search cookware by name, SKU..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full border border-neutral-300 text-xs focus:outline-none focus:border-[#171717]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={openNewProductModal}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold transition"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Product</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
+                      <th className="py-3 pr-4">Product</th>
+                      <th className="py-3 px-3">Category</th>
+                      <th className="py-3 px-3">Material</th>
+                      <th className="py-3 px-3">Price / MRP</th>
+                      <th className="py-3 pl-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200/70">
+                    {filteredProducts.map((p) => {
+                      const v = p.variants[0];
+                      return (
+                        <tr key={p.id} className="hover:bg-[#FAFAFA]">
+                          <td className="py-3.5 pr-4">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={p.images[0]}
+                                alt={p.shortName}
+                                className="w-12 h-12 rounded-xl object-cover bg-[#FAFAFA] shrink-0"
+                              />
+                              <div>
+                                <p className="font-bold text-xs sm:text-sm line-clamp-1">
+                                  {p.shortName}
+                                </p>
+                                <p className="text-[11px] text-neutral-500">
+                                  SKU: {v?.sku} · {p.variants.length} variant(s)
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-3 text-xs font-medium">{p.categoryLabel}</td>
+                          <td className="py-3.5 px-3 text-xs text-neutral-600">{p.material}</td>
+                          <td className="py-3.5 px-3">
+                            <div className="text-xs font-bold text-[#E11D48]">
+                              {formatINR(v?.price || 0)}
+                            </div>
+                            <div className="text-[11px] text-neutral-400 line-through">
+                              {formatINR(v?.mrp || 0)}
+                            </div>
+                          </td>
+                          <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => openEditProductModal(p)}
+                              className="p-2 rounded-full hover:bg-neutral-200 text-neutral-700 mr-1"
+                              title="Edit product"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteProduct(p.id)}
+                              className="p-2 rounded-full hover:bg-rose-100 text-[#E11D48]"
+                              title="Delete product"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 3. ORDERS TAB */}
+          {activeTab === 'orders' && (
+            <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="font-bold text-base">Customer Orders ({orders.length})</h2>
+                <div className="relative w-full sm:w-72">
+                  <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Search Order ID, customer, city..."
+                    className="w-full pl-10 pr-4 py-2 rounded-full border border-neutral-300 text-xs focus:outline-none focus:border-[#171717]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {filteredOrders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="p-5 rounded-2xl border border-neutral-200 bg-[#FAFAFA] space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-200">
+                      <div>
+                        <span className="text-sm font-extrabold">{o.id}</span>
+                        <span className="text-xs text-neutral-500 ml-3">{o.createdAt}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-bold text-[#E11D48]">
+                          {formatINR(o.total)}
+                        </span>
+                        <select
+                          value={o.status}
+                          onChange={(e) =>
+                            updateOrderStatus(o.id, e.target.value as OrderRecord['status'])
+                          }
+                          className="text-xs font-bold bg-white border border-neutral-300 rounded-full px-3.5 py-1.5"
+                        >
+                          {ORDER_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4 text-xs">
+                      <div className="space-y-1">
+                        <p className="font-bold text-neutral-800">
+                          {o.customer.fullName} ({o.customer.phone})
+                        </p>
+                        <p className="text-neutral-600">
+                          {o.customer.address}, {o.customer.city}, {o.customer.state} -{' '}
+                          {o.customer.pincode}
+                        </p>
+                        <p className="text-neutral-500">
+                          Payment: {o.paymentMethod}
+                          {o.couponCode ? ` · Coupon: ${o.couponCode}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {o.items.map((it) => (
+                          <div key={it.productId + it.variantLabel} className="flex justify-between">
+                            <span className="truncate pr-2 font-medium">
+                              {it.name} ({it.variantLabel}) × {it.quantity}
+                            </span>
+                            <span className="font-bold shrink-0">
+                              {formatINR(it.price * it.quantity)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4. COUPONS TAB */}
+          {activeTab === 'coupons' && (
+            <div className="grid lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                <h2 className="font-bold text-base">Active &amp; Paused Promo Codes</h2>
+                <div className="space-y-3">
+                  {coupons.map((c) => (
+                    <div
+                      key={c.code}
+                      className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200 flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-sm tracking-wide">{c.code}</span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              c.active
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-neutral-200 text-neutral-600'
+                            }`}
+                          >
+                            {c.active ? 'Active' : 'Paused'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-500 mt-0.5">
+                          {c.label} · Min order {formatINR(c.minOrder)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleCouponActive(c.code)}
+                          className="px-3 py-1.5 rounded-full border border-neutral-300 text-xs font-semibold hover:bg-neutral-200"
+                        >
+                          {c.active ? 'Pause' : 'Enable'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCoupon(c.code)}
+                          className="p-1.5 rounded-full text-[#E11D48] hover:bg-rose-100"
+                          aria-label="Delete coupon"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleCreateCoupon}
+                className="lg:col-span-5 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4 h-fit"
+              >
+                <h2 className="font-bold text-base">Create New Coupon</h2>
+                <input
+                  type="text"
+                  required
+                  value={cCode}
+                  onChange={(e) => setCCode(e.target.value)}
+                  placeholder="Code (e.g. FESTIVE20)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs uppercase font-bold"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    value={cType}
+                    onChange={(e) => setCType(e.target.value as 'percent' | 'flat')}
+                    className="px-3 py-2.5 rounded-xl border border-neutral-300 text-xs font-semibold"
+                  >
+                    <option value="percent">Percent (%)</option>
+                    <option value="flat">Flat (₹)</option>
+                  </select>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={cValue}
+                    onChange={(e) => setCValue(e.target.value)}
+                    placeholder="Value"
+                    className="px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                  />
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  value={cMin}
+                  onChange={(e) => setCMin(e.target.value)}
+                  placeholder="Minimum Order (₹)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+                <input
+                  type="text"
+                  value={cLabel}
+                  onChange={(e) => setCLabel(e.target.value)}
+                  placeholder="Display description (optional)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold transition"
+                >
+                  Save Coupon
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* 5. INQUIRIES & CUSTOMERS TAB */}
+          {activeTab === 'inquiries' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                <h2 className="font-bold text-base">
+                  Warranty, Contact &amp; Corporate Gifting Tickets ({inquiries.length})
+                </h2>
+                <div className="space-y-3">
+                  {inquiries.map((inq) => (
+                    <div
+                      key={inq.id}
+                      className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold">{inq.id}</span>
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-neutral-200">
+                            {inq.type}
+                          </span>
+                          <span className="text-xs text-neutral-500">{inq.createdAt}</span>
+                        </div>
+                        <p className="text-sm font-bold">
+                          {inq.name} · {inq.phone} · {inq.email}
+                        </p>
+                        <p className="text-xs text-neutral-600">{inq.message}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleInquiryStatus(inq.id)}
+                        className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 inline-flex items-center gap-1.5 transition ${
+                          inq.status === 'Open'
+                            ? 'bg-[#171717] text-white hover:bg-neutral-800'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{inq.status === 'Open' ? 'Mark Resolved' : 'Resolved'}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                <h2 className="font-bold text-base">Customer Directory ({customers.length})</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-neutral-200 text-left text-neutral-500">
+                        <th className="py-2.5 pr-4">Customer</th>
+                        <th className="py-2.5 px-3">Contact</th>
+                        <th className="py-2.5 px-3">Location</th>
+                        <th className="py-2.5 px-3">Orders</th>
+                        <th className="py-2.5 pl-3 text-right">Total Spent</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-200/70">
+                      {customers.map((c) => (
+                        <tr key={c.email}>
+                          <td className="py-3 pr-4 font-bold">{c.name}</td>
+                          <td className="py-3 px-3 text-neutral-600">
+                            {c.email} · {c.phone}
+                          </td>
+                          <td className="py-3 px-3">{c.city}</td>
+                          <td className="py-3 px-3 font-semibold">{c.ordersCount}</td>
+                          <td className="py-3 pl-3 text-right font-bold text-[#E11D48]">
+                            {formatINR(c.spent)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. SETTINGS TAB */}
+          {activeTab === 'settings' && (
+            <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-6">
+              <div>
+                <h2 className="font-bold text-lg">Store Configuration</h2>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  All changes made in this admin panel persist in browser storage and update the
+                  live storefront immediately.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                  <p className="text-xs text-neutral-500">Brand Name</p>
+                  <p className="font-bold mt-0.5">{BRAND.name}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                  <p className="text-xs text-neutral-500">Free Shipping Threshold</p>
+                  <p className="font-bold mt-0.5">{formatINR(BRAND.freeShippingThreshold)}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                  <p className="text-xs text-neutral-500">Support Phone</p>
+                  <p className="font-bold mt-0.5">{BRAND.supportPhone}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                  <p className="text-xs text-neutral-500">Support Email</p>
+                  <p className="font-bold mt-0.5">{BRAND.email}</p>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-4">
+                <div>
+                  <p className="font-bold text-sm">Reset Demo Storefront Data</p>
+                  <p className="text-xs text-neutral-500">
+                    Restore default Homecores products, sample orders, coupons, and tickets.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetStoreData}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E11D48] text-[#E11D48] hover:bg-[#FFF1F2] text-xs font-bold transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Defaults</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add / Edit Product Modal */}
+      {productModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setProductModalOpen(false)}
+          />
+          <form
+            onSubmit={handleSaveProduct}
+            className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-neutral-200 p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+              <h3 className="text-lg font-bold">
+                {editingProduct ? `Edit: ${editingProduct.shortName}` : 'Add New Product'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setProductModalOpen(false)}
+                className="p-2 rounded-full hover:bg-neutral-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Full Product Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={pName}
+                  onChange={(e) => setPName(e.target.value)}
+                  placeholder="Triply Honey Comb Kadai 26 cm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Short Display Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={pShortName}
+                  onChange={(e) => setPShortName(e.target.value)}
+                  placeholder="Honey Comb Kadai"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Category</label>
+                <select
+                  value={pCategory}
+                  onChange={(e) => setPCategory(e.target.value as CategorySlug)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Collection</label>
+                <select
+                  value={pCollection}
+                  onChange={(e) => setPCollection(e.target.value as Product['collection'])}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                >
+                  <option value="honeycomb">Honey Comb</option>
+                  <option value="triply">Triply Steel</option>
+                  <option value="super-cuker">Super Cuker™</option>
+                  <option value="super-combos">Super Combos</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Material</label>
+                <select
+                  value={pMaterial}
+                  onChange={(e) => setPMaterial(e.target.value as MaterialType)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                >
+                  <option value="Honeycomb Triply">Honeycomb Triply</option>
+                  <option value="Triply Stainless Steel">Triply Stainless Steel</option>
+                  <option value="Combo Set">Combo Set</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Sale Price (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  value={pPrice}
+                  onChange={(e) => setPPrice(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">MRP (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  value={pMrp}
+                  onChange={(e) => setPMrp(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Size / Variant</label>
+                <input
+                  type="text"
+                  value={pVariantLabel}
+                  onChange={(e) => setPVariantLabel(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Warranty (Yrs)</label>
+                <input
+                  type="number"
+                  value={pWarranty}
+                  onChange={(e) => setPWarranty(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Product Studio Image</label>
+              <select
+                value={pImage}
+                onChange={(e) => setPImage(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+              >
+                {STUDIO_IMAGES.map((img) => (
+                  <option key={img.url} value={img.url}>
+                    {img.label} ({img.url})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Description</label>
+              <textarea
+                rows={3}
+                value={pDescription}
+                onChange={(e) => setPDescription(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setProductModalOpen(false)}
+                className="px-5 py-2.5 rounded-full border border-neutral-300 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold"
+              >
+                {editingProduct ? 'Save Changes' : 'Publish Product'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

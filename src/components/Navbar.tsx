@@ -1,0 +1,286 @@
+import React, { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import {
+  ChevronDown,
+  Heart,
+  Menu,
+  PackageCheck,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import { CATEGORIES, COLLECTIONS } from '../data/catalog';
+import { useStore } from '../context/StoreContext';
+
+export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => (
+  <Link to="/" className="inline-flex items-center gap-2.5 group">
+    <span
+      className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${
+        light
+          ? 'bg-white text-[#171717] border-white'
+          : 'bg-[#171717] text-white border-[#171717]'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.1">
+        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7" />
+        <path d="M8.5 8.5v7M15.5 8.5v7M8.5 12h7" strokeLinecap="round" />
+      </svg>
+    </span>
+    <span className="flex flex-col leading-none">
+      <span
+        className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase ${
+          light ? 'text-white' : 'text-[#171717]'
+        }`}
+      >
+        HOMECORES
+      </span>
+      <span
+        className={`text-[8px] tracking-[0.26em] uppercase font-bold ${
+          light ? 'text-white/60' : 'text-neutral-500'
+        }`}
+      >
+        Zero Oil Cookware
+      </span>
+    </span>
+  </Link>
+);
+
+export const Navbar: React.FC = () => {
+  const { cartCount, wishlist, setCartOpen, setSearchOpen } = useStore();
+  const [openMenu, setOpenMenu] = useState<'shop' | 'category' | 'collection' | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const linkStyle = ({ isActive }: { isActive: boolean }) =>
+    `text-[14px] font-medium transition-colors whitespace-nowrap py-2 ${
+      isActive ? 'text-[#E11D48] font-semibold' : 'text-[#171717] hover:text-neutral-500'
+    }`;
+
+  return (
+    <header className="sticky top-0 z-40 bg-white border-b border-neutral-200/80">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-18 lg:h-20 flex items-center justify-between gap-4">
+        {/* Left: Mobile Menu + Logo */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="lg:hidden p-2 -ml-2 rounded-full hover:bg-neutral-100"
+            aria-label="Site navigation"
+          >
+            <Menu className="w-5 h-5 text-[#171717]" />
+          </button>
+          <BrandLogo />
+        </div>
+
+        {/* Center Desktop Navigation matching Zoraware menu items */}
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
+          {/* Shop dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('shop')}
+            onMouseLeave={() => setOpenMenu(null)}
+          >
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-1 text-[14px] font-medium text-[#171717] hover:text-neutral-500 py-3"
+            >
+              <span>Shop</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </Link>
+            {openMenu === 'shop' && (
+              <div className="absolute left-0 top-full w-64 bg-white rounded-2xl shadow-xl border border-neutral-200 p-3 space-y-1">
+                {[
+                  { label: 'Tawa', to: '/shop?category=roti-tawa' },
+                  { label: 'Tasra & Tadka Pan', to: '/shop?category=tasra-tadka' },
+                  { label: 'Fry Pan', to: '/shop?category=fry-pan' },
+                  { label: 'Kadai', to: '/shop?category=kadai' },
+                  { label: 'Tea Pan / Sauce Pan', to: '/shop?category=sauce-pan' },
+                  { label: 'Biryani Pot / Casserole', to: '/shop?category=casserole' },
+                  { label: 'Super Cuker™ Cooker', to: '/shop?category=pressure-cooker' },
+                  { label: 'All Cookware', to: '/shop' },
+                ].map((item) => (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setOpenMenu(null)}
+                    className="block px-3.5 py-2 rounded-xl text-sm font-medium text-[#171717] hover:bg-neutral-100 transition"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Shop By Category dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('category')}
+            onMouseLeave={() => setOpenMenu(null)}
+          >
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-1 text-[14px] font-medium text-[#171717] hover:text-neutral-500 py-3"
+            >
+              <span>Shop By Category</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </Link>
+            {openMenu === 'category' && (
+              <div className="absolute left-1/2 -translate-x-1/2 top-full w-[540px] bg-white rounded-2xl shadow-xl border border-neutral-200 p-4 grid grid-cols-2 gap-2.5">
+                {CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    to={`/shop?category=${cat.slug}`}
+                    onClick={() => setOpenMenu(null)}
+                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 transition"
+                  >
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      className="w-11 h-11 rounded-lg object-cover bg-[#FAFAFA]"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-[#171717]">{cat.name}</div>
+                      <div className="text-xs text-neutral-500">{cat.itemCountLabel}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <NavLink to="/collections/honeycomb" className={linkStyle}>
+            Honey Comb Vs Triply SS
+          </NavLink>
+
+          {/* Collection dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('collection')}
+            onMouseLeave={() => setOpenMenu(null)}
+          >
+            <Link
+              to="/collections/triply"
+              className="inline-flex items-center gap-1 text-[14px] font-medium text-[#171717] hover:text-neutral-500 py-3"
+            >
+              <span>Collection</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </Link>
+            {openMenu === 'collection' && (
+              <div className="absolute left-0 top-full w-72 bg-white rounded-2xl shadow-xl border border-neutral-200 p-3 space-y-1.5">
+                {COLLECTIONS.map((col) => (
+                  <Link
+                    key={col.slug}
+                    to={`/collections/${col.slug}`}
+                    onClick={() => setOpenMenu(null)}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-neutral-100 transition"
+                  >
+                    <span className="text-sm font-medium text-[#171717]">{col.title}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E11D48] text-white">
+                      {col.badge}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <NavLink to="/collections/super-combos" className={linkStyle}>
+            Super Saver Combo
+          </NavLink>
+        </nav>
+
+        {/* Right Icons */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
+            aria-label="Search"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          <Link
+            to="/track-order"
+            className="hidden sm:inline-flex p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
+            title="Track Order"
+            aria-label="Track Order"
+          >
+            <PackageCheck className="w-5 h-5" />
+          </Link>
+
+          <Link
+            to="/wishlist"
+            className="relative p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
+            aria-label="Wishlist"
+          >
+            <Heart className="w-5 h-5" />
+            {wishlist.length > 0 && (
+              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#E11D48] text-white text-[10px] font-bold flex items-center justify-center">
+                {wishlist.length}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#171717] text-white hover:bg-neutral-800 transition text-xs font-semibold"
+            aria-label="Cart"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>{cartCount}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Menu Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <div className="relative w-80 max-w-[85vw] bg-white h-full shadow-2xl p-6 overflow-y-auto flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-5 border-b border-neutral-200">
+                <BrandLogo />
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  className="p-2 rounded-full hover:bg-neutral-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="py-5 space-y-1.5">
+                {[
+                  { label: 'Shop All Cookware', to: '/shop' },
+                  { label: 'Honey Comb Masterpiece', to: '/collections/honeycomb' },
+                  { label: 'Exclusive Triply Steel', to: '/collections/triply' },
+                  { label: 'Super Cuker™ Cookers', to: '/collections/super-cuker' },
+                  { label: 'Super Saver Combo', to: '/collections/super-combos' },
+                  { label: 'Track Order', to: '/track-order' },
+                  { label: 'Corporate Gifting', to: '/corporate-gifting' },
+                  { label: 'About Us', to: '/about' },
+                  { label: 'Contact & Warranty', to: '/contact' },
+                ].map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3.5 py-2.5 rounded-xl font-medium text-[#171717] hover:bg-neutral-100"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div className="pt-4 border-t border-neutral-200 text-xs text-neutral-500">
+              <p className="font-semibold text-[#171717]">Customer Support</p>
+              <p>MON – SAT 09:00 to 19:00 Hrs</p>
+              <p>+91 97237 00060</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
