@@ -17,30 +17,30 @@ import { useStore } from '../context/StoreContext';
 const HERO_SLIDES = [
   {
     id: 'slide-1',
-    eyebrow: 'NEW LAUNCH · ZERO OIL SERIES',
+    eyebrow: 'NEW LAUNCH Â· ZERO OIL SERIES',
     title: 'Triply Honey Comb Cookware',
     subtitle: 'Stainless steel strength meets effortless zero-oil non-stick cooking.',
     cta: 'Shop Best Sellers',
     to: '/collections/honeycomb',
-    image: '/images/hero-cookware.jpg',
+    image: '/images/hero-cookware.webp',
   },
   {
     id: 'slide-2',
-    eyebrow: 'FESTIVE SALE LIVE · SAVE UPTO 60%',
+    eyebrow: 'FESTIVE SALE LIVE Â· SAVE UPTO 60%',
     title: 'Must-Have Combos For Every Home',
     subtitle: 'Upgrade your kitchen with 3-Pc & 5-Pc Triply Honey Comb Sets.',
     cta: 'Shop Super Saver Combos',
     to: '/collections/super-combos',
-    image: '/images/prod-combo-set.jpg',
+    image: '/images/prod-combo-set.webp',
   },
   {
     id: 'slide-3',
     eyebrow: '100% PFOA & PTFE FREE',
     title: 'Healthy Cooking Starts Here',
-    subtitle: 'Laser-etched 18/8 surgical stainless steel · Works on Gas & Induction.',
+    subtitle: 'Laser-etched 18/8 surgical stainless steel Â· Works on Gas & Induction.',
     cta: 'Explore All Cookware',
     to: '/shop',
-    image: '/images/hero-zero-oil.jpg',
+    image: '/images/hero-zero-oil.webp',
   },
 ];
 
@@ -201,7 +201,7 @@ export const HomePage: React.FC = () => {
       <section className="px-3 sm:px-6 lg:px-8 py-6">
         <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] h-[300px] sm:h-[440px] lg:h-[520px] flex items-center justify-center text-center">
           <img
-            src="/images/hero-zero-oil.jpg"
+            src="/images/hero-zero-oil.webp"
             alt="Zero Oil Cooking Showcase"
             className="absolute inset-0 w-full h-full object-cover opacity-75"
           />
@@ -280,7 +280,7 @@ export const HomePage: React.FC = () => {
         <div className="relative rounded-3xl overflow-hidden bg-[#FAFAFA] h-[340px] sm:h-[500px] lg:h-[600px] select-none border border-neutral-200">
           {/* Base Image (Right Side: Honey Comb) */}
           <img
-            src="/images/prod-honeycomb-kadai.jpg"
+            src="/images/prod-honeycomb-kadai.webp"
             alt="Homecores Honey Comb Surface"
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -294,7 +294,7 @@ export const HomePage: React.FC = () => {
             style={{ clipPath: `inset(0 ${100 - comparePct}% 0 0)` }}
           >
             <img
-              src="/images/prod-sauce-pan.jpg"
+              src="/images/prod-sauce-pan.webp"
               alt="Homecores Triply Stainless Steel"
               className="w-full h-full object-cover"
             />
@@ -331,13 +331,13 @@ export const HomePage: React.FC = () => {
           {[0, 1].map((dup) => (
             <div key={dup} className="flex items-center gap-12 pr-12">
               <span>Lowest Price Guaranteed</span>
-              <span className="text-[#E11D48]">•</span>
+              <span className="text-[#E11D48]">â€¢</span>
               <span>Free shipping and returns</span>
-              <span className="text-[#E11D48]">•</span>
+              <span className="text-[#E11D48]">â€¢</span>
               <span>By Air 3-Day Delivery</span>
-              <span className="text-[#E11D48]">•</span>
+              <span className="text-[#E11D48]">â€¢</span>
               <span>Same Day Dispatch</span>
-              <span className="text-[#E11D48]">•</span>
+              <span className="text-[#E11D48]">â€¢</span>
             </div>
           ))}
         </div>
@@ -348,7 +348,7 @@ export const HomePage: React.FC = () => {
         <div className="grid lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-6 rounded-3xl bg-[#FAFAFA] overflow-hidden aspect-square">
             <img
-              src="/images/prod-honeycomb-frypan.jpg"
+              src="/images/prod-honeycomb-frypan.webp"
               alt="Triply Honey Comb Fry Pan"
               className="w-full h-full object-cover"
             />
@@ -441,7 +441,7 @@ export const HomePage: React.FC = () => {
                 className="flex-1 py-4 px-7 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add to cart — {formatINR(featPrice)}</span>
+                <span>Add to cart â€” {formatINR(featPrice)}</span>
               </button>
               <button
                 type="button"
@@ -485,7 +485,7 @@ export const HomePage: React.FC = () => {
           <div className="space-y-6 lg:space-y-8">
             <div className="relative rounded-3xl overflow-hidden aspect-[4/3] bg-[#FAFAFA]">
               <img
-                src="/images/hero-zero-oil.jpg"
+                src="/images/hero-zero-oil.webp"
                 alt="Zero Oil Cooking"
                 className="w-full h-full object-cover"
               />
@@ -495,7 +495,7 @@ export const HomePage: React.FC = () => {
             </div>
             <div className="relative rounded-3xl overflow-hidden aspect-[4/3] bg-[#FAFAFA]">
               <img
-                src="/images/prod-honeycomb-kadai.jpg"
+                src="/images/prod-honeycomb-kadai.webp"
                 alt="Honey Comb Laser Grid"
                 className="w-full h-full object-cover"
               />
@@ -505,7 +505,7 @@ export const HomePage: React.FC = () => {
           <div className="space-y-6 lg:space-y-8 md:mt-12">
             <div className="relative rounded-3xl overflow-hidden aspect-[4/3] bg-[#FAFAFA]">
               <img
-                src="/images/hero-cookware.jpg"
+                src="/images/hero-cookware.webp"
                 alt="Well Day Spend with Homecores TRIPLY"
                 className="w-full h-full object-cover"
               />
@@ -515,7 +515,7 @@ export const HomePage: React.FC = () => {
             </div>
             <div className="relative rounded-3xl overflow-hidden aspect-[4/3] bg-[#FAFAFA]">
               <img
-                src="/images/prod-pressure-cooker.jpg"
+                src="/images/prod-pressure-cooker.webp"
                 alt="Super Cuker Triply Pressure Cooker"
                 className="w-full h-full object-cover"
               />
@@ -528,7 +528,7 @@ export const HomePage: React.FC = () => {
       <section className="px-3 sm:px-6 lg:px-8 py-6">
         <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] min-h-[380px] sm:min-h-[480px] flex items-center justify-center text-center text-white">
           <img
-            src="/images/prod-combo-set.jpg"
+            src="/images/prod-combo-set.webp"
             alt="Festive Offer"
             className="absolute inset-0 w-full h-full object-cover opacity-35"
           />
@@ -591,7 +591,7 @@ export const HomePage: React.FC = () => {
       <section className="px-3 sm:px-6 lg:px-8 py-4">
         <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] min-h-[380px] sm:min-h-[460px] flex items-center justify-center text-center text-white">
           <img
-            src="/images/hero-cookware.jpg"
+            src="/images/hero-cookware.webp"
             alt="Customer Testimonials"
             className="absolute inset-0 w-full h-full object-cover opacity-30"
           />
@@ -604,7 +604,7 @@ export const HomePage: React.FC = () => {
             <blockquote className="text-xl sm:text-3xl font-medium leading-snug">
               &ldquo;{currentTestimonial.quote}&rdquo;
             </blockquote>
-            <p className="text-sm font-semibold text-white/80">— {currentTestimonial.name}</p>
+            <p className="text-sm font-semibold text-white/80">â€” {currentTestimonial.name}</p>
 
             <div className="flex items-center justify-center gap-2 pt-2">
               {TESTIMONIALS.map((t, i) => (

@@ -27,16 +27,16 @@ import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } fro
 type AdminTab = 'overview' | 'products' | 'orders' | 'coupons' | 'inquiries' | 'settings';
 
 const STUDIO_IMAGES = [
-  { label: 'Honey Comb Kadai', url: '/images/prod-honeycomb-kadai.jpg' },
-  { label: 'Honey Comb Fry Pan', url: '/images/prod-honeycomb-frypan.jpg' },
-  { label: 'Roti & Dosa Tawa', url: '/images/prod-roti-tawa.jpg' },
-  { label: 'Super Cuker Cooker', url: '/images/prod-pressure-cooker.jpg' },
-  { label: 'Tea & Sauce Pan', url: '/images/prod-sauce-pan.jpg' },
-  { label: 'Tasra & Tadka Duo', url: '/images/prod-tadka-tasra.jpg' },
-  { label: 'Biryani Casserole', url: '/images/prod-biryani-casserole.jpg' },
-  { label: 'Combo Master Set', url: '/images/prod-combo-set.jpg' },
-  { label: 'Hero Cookware', url: '/images/hero-cookware.jpg' },
-  { label: 'Zero-Oil Culinary', url: '/images/hero-zero-oil.jpg' },
+  { label: 'Honey Comb Kadai', url: '/images/prod-honeycomb-kadai.webp' },
+  { label: 'Honey Comb Fry Pan', url: '/images/prod-honeycomb-frypan.webp' },
+  { label: 'Roti & Dosa Tawa', url: '/images/prod-roti-tawa.webp' },
+  { label: 'Super Cuker Cooker', url: '/images/prod-pressure-cooker.webp' },
+  { label: 'Tea & Sauce Pan', url: '/images/prod-sauce-pan.webp' },
+  { label: 'Tasra & Tadka Duo', url: '/images/prod-tadka-tasra.webp' },
+  { label: 'Biryani Casserole', url: '/images/prod-biryani-casserole.webp' },
+  { label: 'Combo Master Set', url: '/images/prod-combo-set.webp' },
+  { label: 'Hero Cookware', url: '/images/hero-cookware.webp' },
+  { label: 'Zero-Oil Culinary', url: '/images/hero-zero-oil.webp' },
 ];
 
 const ORDER_STATUSES: OrderRecord['status'][] = [
@@ -113,7 +113,7 @@ export const AdminPage: React.FC = () => {
   const [pMrp, setPMrp] = useState('4299');
   const [pVariantLabel, setPVariantLabel] = useState('24 cm (3.0 L)');
   const [pWarranty, setPWarranty] = useState('5');
-  const [pImage, setPImage] = useState('/images/prod-honeycomb-kadai.jpg');
+  const [pImage, setPImage] = useState('/images/prod-honeycomb-kadai.webp');
   const [pDescription, setPDescription] = useState('');
 
   // Coupon Form State
@@ -223,7 +223,7 @@ export const AdminPage: React.FC = () => {
     setPMrp('4299');
     setPVariantLabel('24 cm (3.0 L)');
     setPWarranty('5');
-    setPImage('/images/prod-honeycomb-kadai.jpg');
+    setPImage('/images/prod-honeycomb-kadai.webp');
     setPDescription('3-layer Triply Stainless Steel cookware engineered for zero-oil cooking.');
     setProductModalOpen(true);
   };
@@ -239,7 +239,7 @@ export const AdminPage: React.FC = () => {
     setPMrp(String(p.variants[0]?.mrp || 2999));
     setPVariantLabel(p.variants[0]?.label || 'Standard');
     setPWarranty(String(p.warrantyYears));
-    setPImage(p.images[0] || '/images/prod-honeycomb-kadai.jpg');
+    setPImage(p.images[0] || '/images/prod-honeycomb-kadai.webp');
     setPDescription(p.description);
     setProductModalOpen(true);
   };
@@ -285,7 +285,7 @@ export const AdminPage: React.FC = () => {
         slug: `${slug}-${Date.now().toString().slice(-4)}`,
         name: pName.trim(),
         shortName: pShortName.trim() || pName.trim(),
-        subtitle: `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
+        subtitle: `${pMaterial} Â· Gas & Induction Compatible Â· ${pWarranty}-Year Warranty`,
         category: pCategory,
         categoryLabel: catInfo?.name || 'Cookware',
         collection: pCollection,
@@ -339,7 +339,7 @@ export const AdminPage: React.FC = () => {
       minOrder: minNum,
       label:
         cLabel.trim() ||
-        `${cType === 'percent' ? `${valNum}% OFF` : `Flat ₹${valNum} OFF`} on ₹${minNum}+`,
+        `${cType === 'percent' ? `${valNum}% OFF` : `Flat â‚¹${valNum} OFF`} on â‚¹${minNum}+`,
       active: true,
     };
     addCoupon(rule);
@@ -390,7 +390,7 @@ export const AdminPage: React.FC = () => {
                 required
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                 className="w-full px-4 py-3 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
               />
             </div>
@@ -548,7 +548,7 @@ export const AdminPage: React.FC = () => {
                         <div>
                           <p className="text-sm font-bold">{o.id}</p>
                           <p className="text-xs text-neutral-500">
-                            {o.customer.fullName} · {o.customer.city} · {formatINR(o.total)}
+                            {o.customer.fullName} Â· {o.customer.city} Â· {formatINR(o.total)}
                           </p>
                         </div>
                         <select
@@ -660,7 +660,7 @@ export const AdminPage: React.FC = () => {
                                   {p.shortName}
                                 </p>
                                 <p className="text-[11px] text-neutral-500">
-                                  SKU: {v?.sku} · {p.variants.length} variant(s)
+                                  SKU: {v?.sku} Â· {p.variants.length} variant(s)
                                 </p>
                               </div>
                             </div>
@@ -761,7 +761,7 @@ export const AdminPage: React.FC = () => {
                         </p>
                         <p className="text-neutral-500">
                           Payment: {o.paymentMethod}
-                          {o.couponCode ? ` · Coupon: ${o.couponCode}` : ''}
+                          {o.couponCode ? ` Â· Coupon: ${o.couponCode}` : ''}
                         </p>
                       </div>
 
@@ -769,7 +769,7 @@ export const AdminPage: React.FC = () => {
                         {o.items.map((it) => (
                           <div key={it.productId + it.variantLabel} className="flex justify-between">
                             <span className="truncate pr-2 font-medium">
-                              {it.name} ({it.variantLabel}) × {it.quantity}
+                              {it.name} ({it.variantLabel}) Ã— {it.quantity}
                             </span>
                             <span className="font-bold shrink-0">
                               {formatINR(it.price * it.quantity)}
@@ -809,7 +809,7 @@ export const AdminPage: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-xs text-neutral-500 mt-0.5">
-                          {c.label} · Min order {formatINR(c.minOrder)}
+                          {c.label} Â· Min order {formatINR(c.minOrder)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -854,7 +854,7 @@ export const AdminPage: React.FC = () => {
                     className="px-3 py-2.5 rounded-xl border border-neutral-300 text-xs font-semibold"
                   >
                     <option value="percent">Percent (%)</option>
-                    <option value="flat">Flat (₹)</option>
+                    <option value="flat">Flat (â‚¹)</option>
                   </select>
                   <input
                     type="number"
@@ -871,7 +871,7 @@ export const AdminPage: React.FC = () => {
                   min={0}
                   value={cMin}
                   onChange={(e) => setCMin(e.target.value)}
-                  placeholder="Minimum Order (₹)"
+                  placeholder="Minimum Order (â‚¹)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
                 />
                 <input
@@ -913,7 +913,7 @@ export const AdminPage: React.FC = () => {
                           <span className="text-xs text-neutral-500">{inq.createdAt}</span>
                         </div>
                         <p className="text-sm font-bold">
-                          {inq.name} · {inq.phone} · {inq.email}
+                          {inq.name} Â· {inq.phone} Â· {inq.email}
                         </p>
                         <p className="text-xs text-neutral-600">{inq.message}</p>
                       </div>
@@ -952,7 +952,7 @@ export const AdminPage: React.FC = () => {
                         <tr key={c.email}>
                           <td className="py-3 pr-4 font-bold">{c.name}</td>
                           <td className="py-3 px-3 text-neutral-600">
-                            {c.email} · {c.phone}
+                            {c.email} Â· {c.phone}
                           </td>
                           <td className="py-3 px-3">{c.city}</td>
                           <td className="py-3 px-3 font-semibold">{c.ordersCount}</td>
@@ -1092,7 +1092,7 @@ export const AdminPage: React.FC = () => {
                 >
                   <option value="honeycomb">Honey Comb</option>
                   <option value="triply">Triply Steel</option>
-                  <option value="super-cuker">Super Cuker™</option>
+                  <option value="super-cuker">Super Cukerâ„¢</option>
                   <option value="super-combos">Super Combos</option>
                 </select>
               </div>
@@ -1112,7 +1112,7 @@ export const AdminPage: React.FC = () => {
 
             <div className="grid sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-bold mb-1">Sale Price (₹) *</label>
+                <label className="block text-xs font-bold mb-1">Sale Price (â‚¹) *</label>
                 <input
                   type="number"
                   required
@@ -1122,7 +1122,7 @@ export const AdminPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">MRP (₹) *</label>
+                <label className="block text-xs font-bold mb-1">MRP (â‚¹) *</label>
                 <input
                   type="number"
                   required

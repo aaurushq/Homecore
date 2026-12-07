@@ -27,12 +27,12 @@ export const AboutPage: React.FC = () => (
         <p className="text-white/75 leading-relaxed">
           Headquartered in Surat, Gujarat, {BRAND.name} was born from a simple mission: bring
           chef-grade 3-layer Triply Stainless Steel and laser-etched zero-oil Honeycomb cookware to
-          everyday Indian homes—eliminating toxic Teflon flaking forever.
+          everyday Indian homesâ€”eliminating toxic Teflon flaking forever.
         </p>
       </div>
       <div className="lg:col-span-6 rounded-2xl overflow-hidden aspect-video">
         <img
-          src="/images/hero-cookware.jpg"
+          src="/images/hero-cookware.webp"
           alt="Homecores craftsmanship"
           className="w-full h-full object-cover"
         />
@@ -54,7 +54,7 @@ export const AboutPage: React.FC = () => (
         {
           icon: Award,
           title: 'Built to Outlast Decades',
-          desc: 'Backed by a 5-year standard warranty and 10-year Super Cuker™ pressure vessel warranty.',
+          desc: 'Backed by a 5-year standard warranty and 10-year Super Cukerâ„¢ pressure vessel warranty.',
         },
       ].map((c) => (
         <div key={c.title} className="bg-white rounded-3xl border border-black/10 p-7 space-y-3">
@@ -195,7 +195,7 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
       <div className="lg:col-span-5 space-y-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#B87333]">
-            {mode === 'warranty' ? '5–10 Year Guarantee' : 'Customer Care'}
+            {mode === 'warranty' ? '5â€“10 Year Guarantee' : 'Customer Care'}
           </p>
           <h1 className="text-3xl font-extrabold mt-1">
             {mode === 'warranty' ? 'Warranty Registration & Claim' : 'We Are Here to Help'}
@@ -335,11 +335,11 @@ export const PolicyPage: React.FC = () => {
         ],
         [
           'Free Shipping',
-          'Shipping is completely FREE across India on all orders ₹1,499 and above. Orders below ₹1,499 carry a flat ₹99 delivery fee.',
+          'Shipping is completely FREE across India on all orders â‚¹1,499 and above. Orders below â‚¹1,499 carry a flat â‚¹99 delivery fee.',
         ],
         [
           'Delivery Window',
-          'Metro cities deliver in 2–4 business days; rest of India in 4–6 business days.',
+          'Metro cities deliver in 2â€“4 business days; rest of India in 4â€“6 business days.',
         ],
       ],
     },
@@ -356,7 +356,7 @@ export const PolicyPage: React.FC = () => {
         ],
         [
           'Refund Speed',
-          'Prepaid refunds process back to your original UPI/card source within 5–7 business days of pickup.',
+          'Prepaid refunds process back to your original UPI/card source within 5â€“7 business days of pickup.',
         ],
       ],
     },
@@ -393,7 +393,7 @@ export const PolicyPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <Link to="/" className="text-xs font-bold text-[#B87333] hover:underline">
-        ← Back to Homecores Store
+        â† Back to Homecores Store
       </Link>
       <h1 className="text-3xl font-extrabold">{doc.title}</h1>
       <div className="bg-white rounded-3xl border border-black/10 p-6 sm:p-8 space-y-6">

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -8,24 +8,49 @@ import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
-import { ShopPage } from './pages/ShopPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { CartPage, WishlistPage } from './pages/CartAndWishlistPages';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { TrackOrderPage } from './pages/TrackOrderPage';
-import {
-  AboutPage,
-  ContactAndWarrantyPage,
-  CorporateGiftingPage,
-  PolicyPage,
-} from './pages/BrandPages';
-import { AdminPage } from './pages/AdminPage';
+
+const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })));
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CartPage = lazy(() =>
+  import('./pages/CartAndWishlistPages').then((m) => ({ default: m.CartPage }))
+);
+const WishlistPage = lazy(() =>
+  import('./pages/CartAndWishlistPages').then((m) => ({ default: m.WishlistPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const TrackOrderPage = lazy(() =>
+  import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/BrandPages').then((m) => ({ default: m.AboutPage }))
+);
+const CorporateGiftingPage = lazy(() =>
+  import('./pages/BrandPages').then((m) => ({ default: m.CorporateGiftingPage }))
+);
+const ContactAndWarrantyPage = lazy(() =>
+  import('./pages/BrandPages').then((m) => ({ default: m.ContactAndWarrantyPage }))
+);
+const PolicyPage = lazy(() =>
+  import('./pages/BrandPages').then((m) => ({ default: m.PolicyPage }))
+);
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 const KeyedProductDetail: React.FC = () => {
   const { slug } = useParams();
   return <ProductDetailPage key={slug} />;
 };
+
+const PageLoader: React.FC = () => (
+  <div className="min-h-[45vh] flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-neutral-300 border-t-[#171717] animate-spin" />
+  </div>
+);
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -55,23 +80,27 @@ export function App() {
           <AnnouncementBar />
           <Navbar />
           <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/collections/:slug" element={<ShopPage />} />
-              <Route path="/product/:slug" element={<KeyedProductDetail />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/wishlist" element={<WishlistPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/track-order" element={<TrackOrderPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
-              <Route path="/contact" element={<ContactAndWarrantyPage mode="contact" />} />
-              <Route path="/warranty" element={<ContactAndWarrantyPage mode="warranty" />} />
-              <Route path="/policies/:type" element={<PolicyPage />} />
-              <Route path="/hc-portal" element={<AdminPage />} />
-              <Route path="*" element={<HomePage />} />
-            </Routes>
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/shop" element={<ShopPage />} />
+                  <Route path="/collections/:slug" element={<ShopPage />} />
+                  <Route path="/product/:slug" element={<KeyedProductDetail />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/track-order" element={<TrackOrderPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
+                  <Route path="/contact" element={<ContactAndWarrantyPage mode="contact" />} />
+                  <Route path="/warranty" element={<ContactAndWarrantyPage mode="warranty" />} />
+                  <Route path="/policies/:type" element={<PolicyPage />} />
+                  <Route path="/hc-portal" element={<AdminPage />} />
+                  <Route path="*" element={<HomePage />} />
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
           </main>
           <Footer />
         </div>

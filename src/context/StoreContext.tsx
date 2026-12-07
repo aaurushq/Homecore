@@ -73,7 +73,7 @@ const SAMPLE_ORDERS: OrderRecord[] = [
         variantLabel: '24 cm (3.0 L)',
         price: 2999,
         quantity: 1,
-        image: '/images/prod-honeycomb-kadai.jpg',
+        image: '/images/prod-honeycomb-kadai.webp',
       },
     ],
     subtotal: 2999,
@@ -104,7 +104,7 @@ const SAMPLE_ORDERS: OrderRecord[] = [
         variantLabel: '5-Piece Master Set',
         price: 6499,
         quantity: 1,
-        image: '/images/prod-combo-set.jpg',
+        image: '/images/prod-combo-set.webp',
       },
     ],
     subtotal: 6499,
@@ -312,7 +312,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (subtotal < coupon.minOrder) {
       return {
         ok: false,
-        message: `Add ₹${(coupon.minOrder - subtotal).toLocaleString('en-IN')} more to unlock ${code}.`,
+        message: `Add â‚¹${(coupon.minOrder - subtotal).toLocaleString('en-IN')} more to unlock ${code}.`,
       };
     }
     setAppliedCoupon(code);
@@ -353,7 +353,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         minute: '2-digit',
       }),
       status: 'Confirmed',
-      estimatedDelivery: '3–5 Business Days',
+      estimatedDelivery: '3â€“5 Business Days',
       items: orderItems,
       subtotal,
       discount,
