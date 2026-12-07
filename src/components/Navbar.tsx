@@ -26,21 +26,12 @@ export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => (
         <path d="M8.5 8.5v7M15.5 8.5v7M8.5 12h7" strokeLinecap="round" />
       </svg>
     </span>
-    <span className="flex flex-col leading-none">
-      <span
-        className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase ${
-          light ? 'text-white' : 'text-[#171717]'
-        }`}
-      >
-        HOMECORES
-      </span>
-      <span
-        className={`text-[8px] tracking-[0.26em] uppercase font-bold ${
-          light ? 'text-white/60' : 'text-neutral-500'
-        }`}
-      >
-        Zero Oil Cookware
-      </span>
+    <span
+      className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase leading-none ${
+        light ? 'text-white' : 'text-[#171717]'
+      }`}
+    >
+      HOMECORES
     </span>
   </Link>
 );
