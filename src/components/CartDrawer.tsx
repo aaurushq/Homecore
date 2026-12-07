@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
-import { BRAND, formatINR } from '../data/catalog';
+import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 
 export const CartDrawer: React.FC = () => {
   const {
+    siteConfig,
     products,
     cart,
     cartOpen,
@@ -26,8 +27,9 @@ export const CartDrawer: React.FC = () => {
 
   if (!cartOpen) return null;
 
-  const progress = Math.min(100, Math.round((subtotal / BRAND.freeShippingThreshold) * 100));
-  const remainingForFreeShipping = Math.max(0, BRAND.freeShippingThreshold - subtotal);
+  const threshold = siteConfig.brand.freeShippingThreshold || 1499;
+  const progress = Math.min(100, Math.round((subtotal / threshold) * 100));
+  const remainingForFreeShipping = Math.max(0, threshold - subtotal);
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +70,7 @@ export const CartDrawer: React.FC = () => {
               <span>Unlocked FREE Express Shipping across India!</span>
             ) : (
               <span>
-                Add {formatINR(remainingForFreeShipping || BRAND.freeShippingThreshold)} more for{' '}
+                Add {formatINR(remainingForFreeShipping || threshold)} more for{' '}
                 <strong className="text-[#965A22]">FREE Shipping</strong>
               </span>
             )}

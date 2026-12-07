@@ -12,32 +12,43 @@ import {
 import { CATEGORIES, COLLECTIONS } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 
-export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => (
-  <Link to="/" className="inline-flex items-center gap-2.5 group">
-    <span
-      className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${
-        light
-          ? 'bg-white text-[#171717] border-white'
-          : 'bg-[#171717] text-white border-[#171717]'
-      }`}
-    >
-      <svg viewBox="0 0 24 24" className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.1">
-        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7" />
-        <path d="M8.5 8.5v7M15.5 8.5v7M8.5 12h7" strokeLinecap="round" />
-      </svg>
-    </span>
-    <span
-      className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase leading-none ${
-        light ? 'text-white' : 'text-[#171717]'
-      }`}
-    >
-      HOMECORES
-    </span>
-  </Link>
-);
+export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => {
+  const { siteConfig } = useStore();
+  return (
+    <Link to="/" className="inline-flex items-center gap-2.5 group">
+      {siteConfig.brand.showLogoIcon && (
+        <span
+          className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${
+            light
+              ? 'bg-white text-[#171717] border-white'
+              : 'bg-[#171717] text-white border-[#171717]'
+          }`}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-4.5 h-4.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.1"
+          >
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7" />
+            <path d="M8.5 8.5v7M15.5 8.5v7M8.5 12h7" strokeLinecap="round" />
+          </svg>
+        </span>
+      )}
+      <span
+        className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase leading-none ${
+          light ? 'text-white' : 'text-[#171717]'
+        }`}
+      >
+        {siteConfig.brand.name}
+      </span>
+    </Link>
+  );
+};
 
 export const Navbar: React.FC = () => {
-  const { cartCount, wishlist, setCartOpen, setSearchOpen } = useStore();
+  const { cartCount, wishlist, setCartOpen, setSearchOpen, siteConfig } = useStore();
   const [openMenu, setOpenMenu] = useState<'shop' | 'category' | 'collection' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -266,8 +277,8 @@ export const Navbar: React.FC = () => {
             </div>
             <div className="pt-4 border-t border-neutral-200 text-xs text-neutral-500">
               <p className="font-semibold text-[#171717]">Customer Support</p>
-              <p>MON – SAT 09:00 to 19:00 Hrs</p>
-              <p>+91 97237 00060</p>
+              <p>{siteConfig.brand.hours}</p>
+              <p>{siteConfig.brand.supportPhone}</p>
             </div>
           </div>
         </div>

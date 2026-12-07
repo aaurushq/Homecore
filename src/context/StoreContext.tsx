@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { BRAND, COUPONS, PRODUCTS } from '../data/catalog';
+import { COUPONS, PRODUCTS } from '../data/catalog';
+import { DEFAULT_SITE_CONFIG } from '../data/defaultSiteConfig';
+import type { SiteConfig } from '../types/siteConfig';
 import type {
   CartItem,
   CouponRule,
@@ -10,6 +12,9 @@ import type {
 } from '../types/store';
 
 interface StoreContextValue {
+  siteConfig: SiteConfig;
+  updateSiteConfig: (next: SiteConfig) => void;
+  resetSiteConfig: () => void;
   products: Product[];
   coupons: CouponRule[];
   inquiries: InquiryRecord[];
@@ -159,6 +164,22 @@ function safeLoad<T>(key: string, fallback: T): T {
 }
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
+    const saved = safeLoad<Partial<SiteConfig>>('hc_site_config', {});
+    return {
+      ...DEFAULT_SITE_CONFIG,
+      ...saved,
+      brand: { ...DEFAULT_SITE_CONFIG.brand, ...(saved.brand || {}) },
+      colors: { ...DEFAULT_SITE_CONFIG.colors, ...(saved.colors || {}) },
+      announcement: { ...DEFAULT_SITE_CONFIG.announcement, ...(saved.announcement || {}) },
+      hero: { ...DEFAULT_SITE_CONFIG.hero, ...(saved.hero || {}) },
+      sections: {
+        ...DEFAULT_SITE_CONFIG.sections,
+        ...(saved.sections || {}),
+      },
+      footer: { ...DEFAULT_SITE_CONFIG.footer, ...(saved.footer || {}) },
+    };
+  });
   const [products, setProducts] = useState<Product[]>(() => safeLoad('hc_products', PRODUCTS));
   const [coupons, setCoupons] = useState<CouponRule[]>(() => safeLoad('hc_coupons', DEFAULT_COUPONS));
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() =>
@@ -177,6 +198,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem('hc_site_config', JSON.stringify(siteConfig));
+    document.title = `${siteConfig.brand.name} — Healthy Triply & Honeycomb Cookware`;
+  }, [siteConfig]);
 
   useEffect(() => {
     localStorage.setItem('hc_products', JSON.stringify(products));
@@ -300,7 +326,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return Math.min(coupon.value, subtotal);
   }, [appliedCoupon, subtotal, coupons]);
 
-  const shippingFee = subtotal === 0 || subtotal >= BRAND.freeShippingThreshold ? 0 : 99;
+  const shippingFee =
+    subtotal === 0 || subtotal >= siteConfig.brand.freeShippingThreshold ? 0 : 99;
   const total = Math.max(0, subtotal - discount + shippingFee);
 
   const applyCoupon = (rawCode: string): { ok: boolean; message: string } => {
@@ -312,7 +339,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (subtotal < coupon.minOrder) {
       return {
         ok: false,
-        message: `Add â‚¹${(coupon.minOrder - subtotal).toLocaleString('en-IN')} more to unlock ${code}.`,
+        message: `Add ₹${(coupon.minOrder - subtotal).toLocaleString('en-IN')} more to unlock ${code}.`,
       };
     }
     setAppliedCoupon(code);
@@ -353,7 +380,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         minute: '2-digit',
       }),
       status: 'Confirmed',
-      estimatedDelivery: '3â€“5 Business Days',
+      estimatedDelivery: '3–5 Business Days',
       items: orderItems,
       subtotal,
       discount,
@@ -455,19 +482,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
   };
 
+  const updateSiteConfig = (next: SiteConfig) => {
+    setSiteConfig(next);
+    showToast('Website customizations saved & live!');
+  };
+
+  const resetSiteConfig = () => {
+    setSiteConfig(DEFAULT_SITE_CONFIG);
+    showToast('Website theme & layout reset to defaults');
+  };
+
   const resetStoreData = () => {
     setProducts(PRODUCTS);
     setCoupons(DEFAULT_COUPONS);
     setOrders(SAMPLE_ORDERS);
     setInquiries(SAMPLE_INQUIRIES);
+    setSiteConfig(DEFAULT_SITE_CONFIG);
     setCart([]);
     setAppliedCoupon(null);
-    showToast('Store data reset to default catalog');
+    showToast('Store data & customizer reset to defaults');
   };
 
   return (
     <StoreContext.Provider
       value={{
+        siteConfig,
+        updateSiteConfig,
+        resetSiteConfig,
         products,
         coupons,
         inquiries,

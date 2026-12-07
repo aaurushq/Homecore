@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageSquare,
   Package,
+  Paintbrush,
   Plus,
   RotateCcw,
   Search,
@@ -20,11 +21,19 @@ import {
   X,
   Pencil,
 } from 'lucide-react';
-import { BRAND, CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
+import { CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { SiteCustomizerTab } from '../components/admin/SiteCustomizerTab';
 import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } from '../types/store';
 
-type AdminTab = 'overview' | 'products' | 'orders' | 'coupons' | 'inquiries' | 'settings';
+type AdminTab =
+  | 'overview'
+  | 'customizer'
+  | 'products'
+  | 'orders'
+  | 'coupons'
+  | 'inquiries'
+  | 'settings';
 
 const STUDIO_IMAGES = [
   { label: 'Honey Comb Kadai', url: '/images/prod-honeycomb-kadai.webp' },
@@ -62,6 +71,7 @@ async function sha256Hex(input: string): Promise<string> {
 
 export const AdminPage: React.FC = () => {
   const {
+    siteConfig,
     products,
     orders,
     coupons,
@@ -285,7 +295,7 @@ export const AdminPage: React.FC = () => {
         slug: `${slug}-${Date.now().toString().slice(-4)}`,
         name: pName.trim(),
         shortName: pShortName.trim() || pName.trim(),
-        subtitle: `${pMaterial} Â· Gas & Induction Compatible Â· ${pWarranty}-Year Warranty`,
+        subtitle: `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
         category: pCategory,
         categoryLabel: catInfo?.name || 'Cookware',
         collection: pCollection,
@@ -339,7 +349,7 @@ export const AdminPage: React.FC = () => {
       minOrder: minNum,
       label:
         cLabel.trim() ||
-        `${cType === 'percent' ? `${valNum}% OFF` : `Flat â‚¹${valNum} OFF`} on â‚¹${minNum}+`,
+        `${cType === 'percent' ? `${valNum}% OFF` : `Flat ₹${valNum} OFF`} on ₹${minNum}+`,
       active: true,
     };
     addCoupon(rule);
@@ -390,7 +400,7 @@ export const AdminPage: React.FC = () => {
                 required
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                placeholder="••••••••••••"
                 className="w-full px-4 py-3 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
               />
             </div>
@@ -418,7 +428,7 @@ export const AdminPage: React.FC = () => {
             </span>
             <div>
               <h1 className="text-lg sm:text-xl font-bold leading-tight">
-                {BRAND.name} Store Control Center
+                {siteConfig.brand.name} Store Control Center
               </h1>
               <p className="text-xs text-neutral-500">
                 Manage products, live orders, discount coupons &amp; customer tickets
@@ -451,6 +461,7 @@ export const AdminPage: React.FC = () => {
           <nav className="bg-white rounded-2xl border border-neutral-200 p-2.5 space-y-1 sticky top-24">
             {[
               { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+              { id: 'customizer', label: 'Website Customizer (A–Z)', icon: Paintbrush },
               { id: 'products', label: `Products (${products.length})`, icon: ShoppingBag },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
               { id: 'coupons', label: `Coupons (${coupons.length})`, icon: Tag },
@@ -548,7 +559,7 @@ export const AdminPage: React.FC = () => {
                         <div>
                           <p className="text-sm font-bold">{o.id}</p>
                           <p className="text-xs text-neutral-500">
-                            {o.customer.fullName} Â· {o.customer.city} Â· {formatINR(o.total)}
+                            {o.customer.fullName} · {o.customer.city} · {formatINR(o.total)}
                           </p>
                         </div>
                         <select
@@ -608,6 +619,9 @@ export const AdminPage: React.FC = () => {
             </>
           )}
 
+          {/* 1b. WEBSITE CUSTOMIZER (A-Z) */}
+          {activeTab === 'customizer' && <SiteCustomizerTab />}
+
           {/* 2. PRODUCTS TAB */}
           {activeTab === 'products' && (
             <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-5">
@@ -660,7 +674,7 @@ export const AdminPage: React.FC = () => {
                                   {p.shortName}
                                 </p>
                                 <p className="text-[11px] text-neutral-500">
-                                  SKU: {v?.sku} Â· {p.variants.length} variant(s)
+                                  SKU: {v?.sku} · {p.variants.length} variant(s)
                                 </p>
                               </div>
                             </div>
@@ -761,7 +775,7 @@ export const AdminPage: React.FC = () => {
                         </p>
                         <p className="text-neutral-500">
                           Payment: {o.paymentMethod}
-                          {o.couponCode ? ` Â· Coupon: ${o.couponCode}` : ''}
+                          {o.couponCode ? ` · Coupon: ${o.couponCode}` : ''}
                         </p>
                       </div>
 
@@ -769,7 +783,7 @@ export const AdminPage: React.FC = () => {
                         {o.items.map((it) => (
                           <div key={it.productId + it.variantLabel} className="flex justify-between">
                             <span className="truncate pr-2 font-medium">
-                              {it.name} ({it.variantLabel}) Ã— {it.quantity}
+                              {it.name} ({it.variantLabel}) × {it.quantity}
                             </span>
                             <span className="font-bold shrink-0">
                               {formatINR(it.price * it.quantity)}
@@ -809,7 +823,7 @@ export const AdminPage: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-xs text-neutral-500 mt-0.5">
-                          {c.label} Â· Min order {formatINR(c.minOrder)}
+                          {c.label} · Min order {formatINR(c.minOrder)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -854,7 +868,7 @@ export const AdminPage: React.FC = () => {
                     className="px-3 py-2.5 rounded-xl border border-neutral-300 text-xs font-semibold"
                   >
                     <option value="percent">Percent (%)</option>
-                    <option value="flat">Flat (â‚¹)</option>
+                    <option value="flat">Flat (₹)</option>
                   </select>
                   <input
                     type="number"
@@ -871,7 +885,7 @@ export const AdminPage: React.FC = () => {
                   min={0}
                   value={cMin}
                   onChange={(e) => setCMin(e.target.value)}
-                  placeholder="Minimum Order (â‚¹)"
+                  placeholder="Minimum Order (₹)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
                 />
                 <input
@@ -913,7 +927,7 @@ export const AdminPage: React.FC = () => {
                           <span className="text-xs text-neutral-500">{inq.createdAt}</span>
                         </div>
                         <p className="text-sm font-bold">
-                          {inq.name} Â· {inq.phone} Â· {inq.email}
+                          {inq.name} · {inq.phone} · {inq.email}
                         </p>
                         <p className="text-xs text-neutral-600">{inq.message}</p>
                       </div>
@@ -952,7 +966,7 @@ export const AdminPage: React.FC = () => {
                         <tr key={c.email}>
                           <td className="py-3 pr-4 font-bold">{c.name}</td>
                           <td className="py-3 px-3 text-neutral-600">
-                            {c.email} Â· {c.phone}
+                            {c.email} · {c.phone}
                           </td>
                           <td className="py-3 px-3">{c.city}</td>
                           <td className="py-3 px-3 font-semibold">{c.ordersCount}</td>
@@ -982,19 +996,19 @@ export const AdminPage: React.FC = () => {
               <div className="grid sm:grid-cols-2 gap-4 text-sm">
                 <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
                   <p className="text-xs text-neutral-500">Brand Name</p>
-                  <p className="font-bold mt-0.5">{BRAND.name}</p>
+                  <p className="font-bold mt-0.5">{siteConfig.brand.name}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
                   <p className="text-xs text-neutral-500">Free Shipping Threshold</p>
-                  <p className="font-bold mt-0.5">{formatINR(BRAND.freeShippingThreshold)}</p>
+                  <p className="font-bold mt-0.5">{formatINR(siteConfig.brand.freeShippingThreshold)}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
                   <p className="text-xs text-neutral-500">Support Phone</p>
-                  <p className="font-bold mt-0.5">{BRAND.supportPhone}</p>
+                  <p className="font-bold mt-0.5">{siteConfig.brand.supportPhone}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
                   <p className="text-xs text-neutral-500">Support Email</p>
-                  <p className="font-bold mt-0.5">{BRAND.email}</p>
+                  <p className="font-bold mt-0.5">{siteConfig.brand.email}</p>
                 </div>
               </div>
 
@@ -1092,7 +1106,7 @@ export const AdminPage: React.FC = () => {
                 >
                   <option value="honeycomb">Honey Comb</option>
                   <option value="triply">Triply Steel</option>
-                  <option value="super-cuker">Super Cukerâ„¢</option>
+                  <option value="super-cuker">Super Cuker™</option>
                   <option value="super-combos">Super Combos</option>
                 </select>
               </div>
@@ -1112,7 +1126,7 @@ export const AdminPage: React.FC = () => {
 
             <div className="grid sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-bold mb-1">Sale Price (â‚¹) *</label>
+                <label className="block text-xs font-bold mb-1">Sale Price (₹) *</label>
                 <input
                   type="number"
                   required
@@ -1122,7 +1136,7 @@ export const AdminPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">MRP (â‚¹) *</label>
+                <label className="block text-xs font-bold mb-1">MRP (₹) *</label>
                 <input
                   type="number"
                   required

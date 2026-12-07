@@ -10,7 +10,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { addToCart, toggleWishlist, wishlist, setQuickViewProduct } = useStore();
+  const { addToCart, toggleWishlist, wishlist, setQuickViewProduct, siteConfig } = useStore();
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0].id);
 
   const variant =
@@ -19,45 +19,50 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isWishlisted = wishlist.includes(product.id);
 
   return (
-    <div className="group flex flex-col bg-white">
-      {/* Image Container matching Concept Theme (#FAFAFA rounded card, red Save badge, hover Choose options pill) */}
-      <div className="relative aspect-square rounded-2xl bg-[#FAFAFA] overflow-hidden">
+    <div className="group flex flex-col">
+      <div
+        className="relative aspect-square rounded-2xl overflow-hidden"
+        style={{ backgroundColor: siteConfig.colors.cardSurface }}
+      >
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <img
             src={product.images[0]}
             alt={product.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
         </Link>
 
-        {/* Top-left Red Save Badge (matching --color-sale-tag: 225 29 72) */}
         {discountPct > 0 && (
-          <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#E11D48] text-white text-[11px] font-bold tracking-tight shadow-xs">
+          <span
+            className="absolute top-3 left-3 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-tight shadow-xs"
+            style={{ backgroundColor: siteConfig.colors.sale }}
+          >
             Save {discountPct}%
           </span>
         )}
 
-        {/* Top-right Wishlist Heart */}
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}
           className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition ${
             isWishlisted
-              ? 'bg-[#E11D48] text-white shadow'
+              ? 'text-white shadow'
               : 'bg-white/90 text-[#171717] hover:bg-[#171717] hover:text-white opacity-0 group-hover:opacity-100'
           }`}
+          style={isWishlisted ? { backgroundColor: siteConfig.colors.sale } : undefined}
           aria-label="Wishlist"
         >
           <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-current' : ''}`} />
         </button>
 
-        {/* Hover / Mobile Bottom Pill Button: "Choose options" */}
         <div className="absolute inset-x-3 bottom-3 flex gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
           <button
             type="button"
             onClick={() => setQuickViewProduct(product)}
-            className="flex-1 py-2.5 px-4 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold shadow-lg transition text-center"
+            className="flex-1 py-2.5 px-4 rounded-full text-white text-xs font-semibold shadow-lg transition text-center"
+            style={{ backgroundColor: siteConfig.colors.primary }}
           >
             Choose options
           </button>
@@ -71,14 +76,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
       </div>
 
-      {/* Card Body matching Zoraware layout */}
       <div className="pt-3.5 flex-1 flex flex-col justify-between gap-2">
         <div>
           <div className="flex items-center justify-between text-xs mb-1">
             <span className="text-[11px] uppercase tracking-wider text-neutral-500 font-medium">
-              Vendor: HOMECORES
+              Vendor: {siteConfig.brand.name}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-[#171717]">
+            <span className="inline-flex items-center gap-1 font-semibold">
               <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
               {product.rating.toFixed(1)}
             </span>
@@ -86,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           <Link
             to={`/product/${product.slug}`}
-            className="block text-[15px] font-semibold leading-snug text-[#171717] hover:underline line-clamp-2"
+            className="block text-[15px] font-semibold leading-snug hover:underline line-clamp-2"
           >
             {product.name}
           </Link>
@@ -100,9 +104,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                   onClick={() => setSelectedVariantId(v.id)}
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition ${
                     v.id === variant.id
-                      ? 'bg-[#171717] text-white border-[#171717]'
-                      : 'border-neutral-300 text-neutral-600 hover:border-[#171717]'
+                      ? 'text-white border-transparent'
+                      : 'border-neutral-300 text-neutral-600 hover:border-neutral-800'
                   }`}
+                  style={
+                    v.id === variant.id ? { backgroundColor: siteConfig.colors.primary } : undefined
+                  }
                 >
                   {v.capacityOrSize}
                 </button>
@@ -111,9 +118,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
         </div>
 
-        {/* Price Row: Red Sale Price + Crossed-out Regular Price */}
         <div className="flex items-baseline gap-2 pt-1">
-          <span className="text-sm sm:text-[15px] font-bold text-[#E11D48]">
+          <span
+            className="text-sm sm:text-[15px] font-bold"
+            style={{ color: siteConfig.colors.sale }}
+          >
             {product.variants.length > 1 ? 'From ' : ''}
             {formatINR(variant.price)}
           </span>

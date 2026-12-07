@@ -10,64 +10,66 @@ import {
   Phone,
   ShieldCheck,
 } from 'lucide-react';
-import { BRAND } from '../data/catalog';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
 
-export const AboutPage: React.FC = () => (
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-14">
-    <div className="grid lg:grid-cols-12 gap-10 items-center bg-[#141414] text-white rounded-3xl p-8 sm:p-12">
-      <div className="lg:col-span-6 space-y-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-[#E5A96E]">
-          About Homecores
-        </p>
-        <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">
-          Engineering Healthier Indian Kitchens Without Overpriced Luxury Markups.
-        </h1>
-        <p className="text-white/75 leading-relaxed">
-          Headquartered in Surat, Gujarat, {BRAND.name} was born from a simple mission: bring
-          chef-grade 3-layer Triply Stainless Steel and laser-etched zero-oil Honeycomb cookware to
-          everyday Indian homesâ€”eliminating toxic Teflon flaking forever.
-        </p>
-      </div>
-      <div className="lg:col-span-6 rounded-2xl overflow-hidden aspect-video">
-        <img
-          src="/images/hero-cookware.webp"
-          alt="Homecores craftsmanship"
-          className="w-full h-full object-cover"
-        />
-      </div>
-    </div>
-
-    <div className="grid md:grid-cols-3 gap-6">
-      {[
-        {
-          icon: Layers,
-          title: 'Edge-to-Edge 304 Triply',
-          desc: 'Unlike cheap base-cladded steel, our aluminum thermal core runs from base all the way up the sidewalls.',
-        },
-        {
-          icon: ShieldCheck,
-          title: '100% Chemical-Free',
-          desc: 'Zero PFOA, zero PTFE, zero lead. Cook tadka, curries, and dosas safely at high temperatures.',
-        },
-        {
-          icon: Award,
-          title: 'Built to Outlast Decades',
-          desc: 'Backed by a 5-year standard warranty and 10-year Super Cukerâ„¢ pressure vessel warranty.',
-        },
-      ].map((c) => (
-        <div key={c.title} className="bg-white rounded-3xl border border-black/10 p-7 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FAF9F6] flex items-center justify-center text-[#B87333]">
-            <c.icon className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-extrabold">{c.title}</h3>
-          <p className="text-sm text-[#5C5B57] leading-relaxed">{c.desc}</p>
+export const AboutPage: React.FC = () => {
+  const { siteConfig } = useStore();
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-14">
+      <div className="grid lg:grid-cols-12 gap-10 items-center bg-[#141414] text-white rounded-3xl p-8 sm:p-12">
+        <div className="lg:col-span-6 space-y-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#E5A96E]">
+            About {siteConfig.brand.name}
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">
+            Engineering Healthier Indian Kitchens Without Overpriced Luxury Markups.
+          </h1>
+          <p className="text-white/75 leading-relaxed">
+            Headquartered in Surat, Gujarat, {siteConfig.brand.name} was born from a simple mission:
+            bring chef-grade 3-layer Triply Stainless Steel and laser-etched zero-oil Honeycomb
+            cookware to everyday Indian homes—eliminating toxic Teflon flaking forever.
+          </p>
         </div>
-      ))}
+        <div className="lg:col-span-6 rounded-2xl overflow-hidden aspect-video">
+          <img
+            src="/images/hero-cookware.webp"
+            alt={`${siteConfig.brand.name} craftsmanship`}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {[
+          {
+            icon: Layers,
+            title: 'Edge-to-Edge 304 Triply',
+            desc: 'Unlike cheap base-cladded steel, our aluminum thermal core runs from base all the way up the sidewalls.',
+          },
+          {
+            icon: ShieldCheck,
+            title: '100% Chemical-Free',
+            desc: 'Zero PFOA, zero PTFE, zero lead. Cook tadka, curries, and dosas safely at high temperatures.',
+          },
+          {
+            icon: Award,
+            title: 'Built to Outlast Decades',
+            desc: 'Backed by a 5-year standard warranty and 10-year Super Cuker™ pressure vessel warranty.',
+          },
+        ].map((c) => (
+          <div key={c.title} className="bg-white rounded-3xl border border-black/10 p-7 space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#FAF9F6] flex items-center justify-center text-[#B87333]">
+              <c.icon className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-extrabold">{c.title}</h3>
+            <p className="text-sm text-[#5C5B57] leading-relaxed">{c.desc}</p>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const CorporateGiftingPage: React.FC = () => {
   const { products, addInquiry } = useStore();
@@ -182,7 +184,7 @@ export const CorporateGiftingPage: React.FC = () => {
 export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }> = ({
   mode = 'contact',
 }) => {
-  const { addInquiry } = useStore();
+  const { addInquiry, siteConfig } = useStore();
   const [ticketId, setTicketId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -195,7 +197,7 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
       <div className="lg:col-span-5 space-y-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#B87333]">
-            {mode === 'warranty' ? '5â€“10 Year Guarantee' : 'Customer Care'}
+            {mode === 'warranty' ? '5–10 Year Guarantee' : 'Customer Care'}
           </p>
           <h1 className="text-3xl font-extrabold mt-1">
             {mode === 'warranty' ? 'Warranty Registration & Claim' : 'We Are Here to Help'}
@@ -211,22 +213,22 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
             <Phone className="w-5 h-5 text-[#B87333] shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Phone &amp; Order Support</p>
-              <p className="text-[#5C5B57]">{BRAND.supportPhone}</p>
-              <p className="text-xs text-[#5C5B57]">{BRAND.hours}</p>
+              <p className="text-[#5C5B57]">{siteConfig.brand.supportPhone}</p>
+              <p className="text-xs text-[#5C5B57]">{siteConfig.brand.hours}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Mail className="w-5 h-5 text-[#B87333] shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Email Support</p>
-              <p className="text-[#5C5B57]">{BRAND.email}</p>
+              <p className="text-[#5C5B57]">{siteConfig.brand.email}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <MapPin className="w-5 h-5 text-[#B87333] shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Registered Office</p>
-              <p className="text-[#5C5B57]">{BRAND.address}</p>
+              <p className="text-[#5C5B57]">{siteConfig.brand.address}</p>
             </div>
           </div>
         </div>
@@ -324,6 +326,7 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
 
 export const PolicyPage: React.FC = () => {
   const { type = 'shipping' } = useParams();
+  const { siteConfig } = useStore();
 
   const policies: Record<string, { title: string; sections: Array<[string, string]> }> = {
     shipping: {
@@ -335,11 +338,11 @@ export const PolicyPage: React.FC = () => {
         ],
         [
           'Free Shipping',
-          'Shipping is completely FREE across India on all orders â‚¹1,499 and above. Orders below â‚¹1,499 carry a flat â‚¹99 delivery fee.',
+          'Shipping is completely FREE across India on all orders ₹1,499 and above. Orders below ₹1,499 carry a flat ₹99 delivery fee.',
         ],
         [
           'Delivery Window',
-          'Metro cities deliver in 2â€“4 business days; rest of India in 4â€“6 business days.',
+          'Metro cities deliver in 2–4 business days; rest of India in 4–6 business days.',
         ],
       ],
     },
@@ -356,7 +359,7 @@ export const PolicyPage: React.FC = () => {
         ],
         [
           'Refund Speed',
-          'Prepaid refunds process back to your original UPI/card source within 5â€“7 business days of pickup.',
+          'Prepaid refunds process back to your original UPI/card source within 5–7 business days of pickup.',
         ],
       ],
     },
@@ -365,7 +368,7 @@ export const PolicyPage: React.FC = () => {
       sections: [
         [
           'Data Usage',
-          `${BRAND.legalName} uses your contact and shipping information solely to fulfill orders, warranty registrations, and requested support updates.`,
+          `${siteConfig.brand.legalName} uses your contact and shipping information solely to fulfill orders, warranty registrations, and requested support updates.`,
         ],
         [
           'Security',
@@ -393,7 +396,7 @@ export const PolicyPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <Link to="/" className="text-xs font-bold text-[#B87333] hover:underline">
-        â† Back to Homecores Store
+        ← Back to {siteConfig.brand.name} Store
       </Link>
       <h1 className="text-3xl font-extrabold">{doc.title}</h1>
       <div className="bg-white rounded-3xl border border-black/10 p-6 sm:p-8 space-y-6">

@@ -71,43 +71,58 @@ const ToastBanner: React.FC = () => {
   );
 };
 
+const AppShell: React.FC = () => {
+  const { siteConfig } = useStore();
+  return (
+    <>
+      <div
+        className="min-h-screen flex flex-col"
+        style={{
+          backgroundColor: siteConfig.colors.background,
+          color: siteConfig.colors.primary,
+        }}
+      >
+        <AnnouncementBar />
+        <Navbar />
+        <main className="flex-1">
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/collections/:slug" element={<ShopPage />} />
+                <Route path="/product/:slug" element={<KeyedProductDetail />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/wishlist" element={<WishlistPage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/track-order" element={<TrackOrderPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
+                <Route path="/contact" element={<ContactAndWarrantyPage mode="contact" />} />
+                <Route path="/warranty" element={<ContactAndWarrantyPage mode="warranty" />} />
+                <Route path="/policies/:type" element={<PolicyPage />} />
+                <Route path="/hc-portal" element={<AdminPage />} />
+                <Route path="*" element={<HomePage />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+        <Footer />
+      </div>
+      <CartDrawer />
+      <SearchModal />
+      <QuickViewModal />
+      <ToastBanner />
+    </>
+  );
+};
+
 export function App() {
   return (
     <BrowserRouter>
       <StoreProvider>
         <ScrollToTop />
-        <div className="min-h-screen flex flex-col bg-white text-[#171717]">
-          <AnnouncementBar />
-          <Navbar />
-          <main className="flex-1">
-            <ErrorBoundary>
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/shop" element={<ShopPage />} />
-                  <Route path="/collections/:slug" element={<ShopPage />} />
-                  <Route path="/product/:slug" element={<KeyedProductDetail />} />
-                  <Route path="/cart" element={<CartPage />} />
-                  <Route path="/wishlist" element={<WishlistPage />} />
-                  <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/track-order" element={<TrackOrderPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
-                  <Route path="/contact" element={<ContactAndWarrantyPage mode="contact" />} />
-                  <Route path="/warranty" element={<ContactAndWarrantyPage mode="warranty" />} />
-                  <Route path="/policies/:type" element={<PolicyPage />} />
-                  <Route path="/hc-portal" element={<AdminPage />} />
-                  <Route path="*" element={<HomePage />} />
-                </Routes>
-              </Suspense>
-            </ErrorBoundary>
-          </main>
-          <Footer />
-        </div>
-        <CartDrawer />
-        <SearchModal />
-        <QuickViewModal />
-        <ToastBanner />
+        <AppShell />
       </StoreProvider>
     </BrowserRouter>
   );
