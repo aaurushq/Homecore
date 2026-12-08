@@ -96,6 +96,16 @@ export const SiteCustomizerTab: React.FC = () => {
   const { siteConfig, updateSiteConfig, resetSiteConfig, showToast } = useStore();
   const [draft, setDraft] = useState<SiteConfig>(siteConfig);
   const [subTab, setSubTab] = useState<SubTab>('brand');
+  const [autoSync, setAutoSync] = useState(true);
+
+  React.useEffect(() => {
+    if (!autoSync) return;
+    const t = window.setTimeout(() => {
+      updateSiteConfig(draft, true);
+    }, 350);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, autoSync]);
 
   const handleSave = () => {
     updateSiteConfig(draft);
@@ -155,9 +165,19 @@ export const SiteCustomizerTab: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#FAFAFA] border border-neutral-200 text-xs font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoSync}
+              onChange={(e) => setAutoSync(e.target.checked)}
+              className="accent-[#171717]"
+            />
+            <span>Live Auto-Save</span>
+          </label>
           <Link
             to="/"
             target="_blank"
+            onClick={() => updateSiteConfig(draft)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-neutral-300 text-xs font-semibold hover:bg-neutral-100"
           >
             <Eye className="w-3.5 h-3.5" />

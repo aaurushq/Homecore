@@ -13,7 +13,7 @@ import type {
 
 interface StoreContextValue {
   siteConfig: SiteConfig;
-  updateSiteConfig: (next: SiteConfig) => void;
+  updateSiteConfig: (next: SiteConfig, silent?: boolean) => void;
   resetSiteConfig: () => void;
   products: Product[];
   coupons: CouponRule[];
@@ -235,6 +235,40 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     localStorage.setItem('hc_coupon', JSON.stringify(appliedCoupon));
   }, [appliedCoupon]);
+
+  // Real-time multi-tab sync so changes in /hc-portal reflect immediately in open storefront tabs
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.newValue) return;
+      try {
+        if (e.key === 'hc_site_config') {
+          const parsed = JSON.parse(e.newValue) as Partial<SiteConfig>;
+          setSiteConfig({
+            ...DEFAULT_SITE_CONFIG,
+            ...parsed,
+            brand: { ...DEFAULT_SITE_CONFIG.brand, ...(parsed.brand || {}) },
+            colors: { ...DEFAULT_SITE_CONFIG.colors, ...(parsed.colors || {}) },
+            announcement: { ...DEFAULT_SITE_CONFIG.announcement, ...(parsed.announcement || {}) },
+            hero: { ...DEFAULT_SITE_CONFIG.hero, ...(parsed.hero || {}) },
+            sections: { ...DEFAULT_SITE_CONFIG.sections, ...(parsed.sections || {}) },
+            footer: { ...DEFAULT_SITE_CONFIG.footer, ...(parsed.footer || {}) },
+          });
+        } else if (e.key === 'hc_products') {
+          setProducts(JSON.parse(e.newValue) as Product[]);
+        } else if (e.key === 'hc_coupons') {
+          setCoupons(JSON.parse(e.newValue) as CouponRule[]);
+        } else if (e.key === 'hc_orders') {
+          setOrders(JSON.parse(e.newValue) as OrderRecord[]);
+        } else if (e.key === 'hc_inquiries') {
+          setInquiries(JSON.parse(e.newValue) as InquiryRecord[]);
+        }
+      } catch {
+        // ignore malformed storage sync
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -482,9 +516,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
   };
 
-  const updateSiteConfig = (next: SiteConfig) => {
+  const updateSiteConfig = (next: SiteConfig, silent = false) => {
     setSiteConfig(next);
-    showToast('Website customizations saved & live!');
+    if (!silent) showToast('Website customizations saved & live!');
   };
 
   const resetSiteConfig = () => {
