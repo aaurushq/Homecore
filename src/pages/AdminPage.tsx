@@ -116,15 +116,30 @@ export const AdminPage: React.FC = () => {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [pName, setPName] = useState('');
   const [pShortName, setPShortName] = useState('');
+  const [pSubtitle, setPSubtitle] = useState('');
+  const [pBadge, setPBadge] = useState('');
   const [pCategory, setPCategory] = useState<CategorySlug>('kadai');
   const [pCollection, setPCollection] = useState<Product['collection']>('honeycomb');
   const [pMaterial, setPMaterial] = useState<MaterialType>('Honeycomb Triply');
+  const [pCooktops, setPCooktops] = useState('Gas, Induction, Ceramic');
   const [pVariants, setPVariants] = useState<
-    Array<{ id: string; label: string; price: string; mrp: string; weight: string; sku?: string }>
-  >([{ id: 'v1', label: '24 cm (3.0 L)', price: '2499', mrp: '4299', weight: '1.60 kg' }]);
+    Array<{ id: string; label: string; price: string; mrp: string; weight: string; sku: string }>
+  >([
+    {
+      id: 'v1',
+      label: '24 cm (3.0 L)',
+      price: '2499',
+      mrp: '4299',
+      weight: '1.60 kg',
+      sku: 'HC-PROD-01',
+    },
+  ]);
   const [pWarranty, setPWarranty] = useState('5');
-  const [pImage, setPImage] = useState('/images/prod-honeycomb-kadai.webp');
+  const [pImages, setPImages] = useState<string[]>(['/images/prod-honeycomb-kadai.webp']);
   const [pDescription, setPDescription] = useState('');
+  const [pHighlights, setPHighlights] = useState('');
+  const [pSpecs, setPSpecs] = useState('');
+  const [pCareTips, setPCareTips] = useState('');
 
   // Coupon Form State
   const [cCode, setCCode] = useState('');
@@ -226,15 +241,38 @@ export const AdminPage: React.FC = () => {
     setEditingProduct(null);
     setPName('');
     setPShortName('');
+    setPSubtitle('Honeycomb Triply · Gas & Induction Compatible · 5-Year Warranty');
+    setPBadge('');
     setPCategory('kadai');
     setPCollection('honeycomb');
     setPMaterial('Honeycomb Triply');
+    setPCooktops('Gas, Induction, Ceramic');
     setPVariants([
-      { id: `v-${Date.now()}`, label: '24 cm (3.0 L)', price: '2499', mrp: '4299', weight: '1.60 kg' },
+      {
+        id: `v-${Date.now()}`,
+        label: '24 cm (3.0 L)',
+        price: '2499',
+        mrp: '4299',
+        weight: '1.60 kg',
+        sku: `HC-${Date.now().toString().slice(-4)}`,
+      },
     ]);
     setPWarranty('5');
-    setPImage('/images/prod-honeycomb-kadai.webp');
+    setPImages(['/images/prod-honeycomb-kadai.webp']);
     setPDescription('3-layer Triply Stainless Steel cookware engineered for zero-oil cooking.');
+    setPHighlights(
+      [
+        'Food-grade 18/8 SS 304 interior',
+        'Encapsulated aluminum heat core',
+        '5-Year Manufacturer Warranty',
+      ].join('\n')
+    );
+    setPSpecs(
+      ['Construction: 2.8 mm Triply Clad', 'Cooktops: Gas & Induction', 'Warranty: 5 Years'].join(
+        '\n'
+      )
+    );
+    setPCareTips('Cook on medium-low heat and wash with mild dish soap.');
     setProductModalOpen(true);
   };
 
@@ -242,9 +280,12 @@ export const AdminPage: React.FC = () => {
     setEditingProduct(p);
     setPName(p.name);
     setPShortName(p.shortName);
+    setPSubtitle(p.subtitle);
+    setPBadge(p.badge || '');
     setPCategory(p.category);
     setPCollection(p.collection);
     setPMaterial(p.material);
+    setPCooktops(p.cooktops.join(', '));
     setPVariants(
       p.variants.map((v) => ({
         id: v.id,
@@ -256,8 +297,11 @@ export const AdminPage: React.FC = () => {
       }))
     );
     setPWarranty(String(p.warrantyYears));
-    setPImage(p.images[0] || '/images/prod-honeycomb-kadai.webp');
+    setPImages(p.images.length > 0 ? p.images : ['/images/prod-honeycomb-kadai.webp']);
     setPDescription(p.description);
+    setPHighlights(p.highlights.join('\n'));
+    setPSpecs(p.specs.map((s) => `${s.label}: ${s.value}`).join('\n'));
+    setPCareTips(p.careTips.join('\n'));
     setProductModalOpen(true);
   };
 
@@ -290,7 +334,7 @@ export const AdminPage: React.FC = () => {
           capacityOrSize: lbl.split('(')[0].trim() || lbl,
           price: priceNum,
           mrp: mrpNum,
-          sku: v.sku || `HC-${Date.now().toString().slice(-5)}-${idx + 1}`,
+          sku: v.sku.trim() || `HC-${Date.now().toString().slice(-5)}-${idx + 1}`,
           weight: v.weight.trim() || '1.50 kg',
         };
       });
@@ -299,6 +343,29 @@ export const AdminPage: React.FC = () => {
 
     const firstV = builtVariants[0];
     const pct = getDiscountPercent(firstV.price, firstV.mrp);
+    const resolvedBadge = pBadge.trim() || (pct > 0 ? `Save ${pct}%` : undefined);
+    const resolvedImages = pImages.map((u) => u.trim()).filter(Boolean);
+    const resolvedCooktops = pCooktops
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resolvedHighlights = pHighlights
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resolvedSpecs = pSpecs
+      .split('\n')
+      .map((line) => {
+        const sep = line.indexOf(':');
+        if (sep === -1) return null;
+        return { label: line.slice(0, sep).trim(), value: line.slice(sep + 1).trim() };
+      })
+      .filter((x): x is { label: string; value: string } => Boolean(x && x.label && x.value));
+    const resolvedCareTips = pCareTips
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     const slug = (pShortName || pName)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -309,14 +376,19 @@ export const AdminPage: React.FC = () => {
         ...editingProduct,
         name: pName.trim(),
         shortName: pShortName.trim() || pName.trim(),
+        subtitle: pSubtitle.trim(),
         category: pCategory,
         categoryLabel: catInfo?.name || editingProduct.categoryLabel,
         collection: pCollection,
         material: pMaterial,
-        badge: pct > 0 ? `Save ${pct}%` : undefined,
+        badge: resolvedBadge,
         warrantyYears: Number(pWarranty) || 5,
-        images: [pImage, ...editingProduct.images.slice(1)],
+        cooktops: resolvedCooktops.length > 0 ? resolvedCooktops : ['Gas', 'Induction'],
+        images: resolvedImages.length > 0 ? resolvedImages : ['/images/prod-honeycomb-kadai.webp'],
         description: pDescription.trim(),
+        highlights: resolvedHighlights,
+        specs: resolvedSpecs,
+        careTips: resolvedCareTips,
         variants: builtVariants,
       });
     } else if (matchingExistingProduct) {
@@ -331,8 +403,16 @@ export const AdminPage: React.FC = () => {
           merged.push(nv);
         }
       }
+      const mPct = getDiscountPercent(merged[0].price, merged[0].mrp);
       updateProduct({
         ...matchingExistingProduct,
+        subtitle: pSubtitle.trim() || matchingExistingProduct.subtitle,
+        badge: pBadge.trim() || (mPct > 0 ? `Save ${mPct}%` : matchingExistingProduct.badge),
+        description: pDescription.trim() || matchingExistingProduct.description,
+        highlights:
+          resolvedHighlights.length > 0 ? resolvedHighlights : matchingExistingProduct.highlights,
+        specs: resolvedSpecs.length > 0 ? resolvedSpecs : matchingExistingProduct.specs,
+        careTips: resolvedCareTips.length > 0 ? resolvedCareTips : matchingExistingProduct.careTips,
         variants: merged,
       });
     } else {
@@ -342,30 +422,25 @@ export const AdminPage: React.FC = () => {
         slug: `${slug}-${Date.now().toString().slice(-4)}`,
         name: pName.trim(),
         shortName: pShortName.trim() || pName.trim(),
-        subtitle: `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
+        subtitle:
+          pSubtitle.trim() ||
+          `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
         category: pCategory,
         categoryLabel: catInfo?.name || 'Cookware',
         collection: pCollection,
         material: pMaterial,
-        badge: pct > 0 ? `Save ${pct}%` : 'New Arrival',
+        badge: resolvedBadge || 'New Arrival',
         isNew: true,
         rating: 5,
         reviewCount: 0,
         warrantyYears: Number(pWarranty) || 5,
-        cooktops: ['Gas', 'Induction', 'Ceramic'],
-        images: [pImage],
+        cooktops: resolvedCooktops.length > 0 ? resolvedCooktops : ['Gas', 'Induction', 'Ceramic'],
+        images: resolvedImages.length > 0 ? resolvedImages : ['/images/prod-honeycomb-kadai.webp'],
         description: pDescription.trim(),
-        highlights: [
-          'Food-grade 18/8 SS 304 interior',
-          'Encapsulated aluminum heat core',
-          `${pWarranty}-Year Homecores Manufacturer Warranty`,
-        ],
+        highlights: resolvedHighlights,
         variants: builtVariants,
-        specs: [
-          { label: 'Material', value: pMaterial },
-          { label: 'Warranty', value: `${pWarranty} Years` },
-        ],
-        careTips: ['Cook on medium-low heat and wash with mild dish soap.'],
+        specs: resolvedSpecs,
+        careTips: resolvedCareTips,
         reviews: [],
       };
       addProduct(newProd);
@@ -1149,6 +1224,31 @@ export const AdminPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Subtitle / Tagline</label>
+                <input
+                  type="text"
+                  value={pSubtitle}
+                  onChange={(e) => setPSubtitle(e.target.value)}
+                  placeholder="Honeycomb Triply · Gas & Induction · 5-Year Warranty"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  Badge Text (leave blank for auto Save %)
+                </label>
+                <input
+                  type="text"
+                  value={pBadge}
+                  onChange={(e) => setPBadge(e.target.value)}
+                  placeholder="Auto (e.g. Save 43%) or Bestseller"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+            </div>
+
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-bold mb-1">Category</label>
@@ -1212,7 +1312,8 @@ export const AdminPage: React.FC = () => {
                         label: '',
                         price: prev[prev.length - 1]?.price || '2499',
                         mrp: prev[prev.length - 1]?.mrp || '4299',
-                        weight: '1.60 kg',
+                        weight: prev[prev.length - 1]?.weight || '1.60 kg',
+                        sku: `HC-${Date.now().toString().slice(-4)}-${prev.length + 1}`,
                       },
                     ])
                   }
@@ -1226,56 +1327,82 @@ export const AdminPage: React.FC = () => {
                 {pVariants.map((v, idx) => (
                   <div
                     key={v.id}
-                    className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#FAFAFA] border border-neutral-200"
+                    className="p-2.5 rounded-xl bg-[#FAFAFA] border border-neutral-200 space-y-2"
                   >
-                    <input
-                      type="text"
-                      required
-                      value={v.label}
-                      onChange={(e) => {
-                        const next = [...pVariants];
-                        next[idx] = { ...v, label: e.target.value };
-                        setPVariants(next);
-                      }}
-                      placeholder="Size (e.g. 22 cm)"
-                      className="col-span-5 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
-                    />
-                    <input
-                      type="number"
-                      required
-                      value={v.price}
-                      onChange={(e) => {
-                        const next = [...pVariants];
-                        next[idx] = { ...v, price: e.target.value };
-                        setPVariants(next);
-                      }}
-                      placeholder="Price ₹"
-                      className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
-                    />
-                    <input
-                      type="number"
-                      required
-                      value={v.mrp}
-                      onChange={(e) => {
-                        const next = [...pVariants];
-                        next[idx] = { ...v, mrp: e.target.value };
-                        setPVariants(next);
-                      }}
-                      placeholder="MRP ₹"
-                      className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
-                    />
-                    {pVariants.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPVariants((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="col-span-1 p-1.5 text-[#E11D48] hover:bg-rose-100 rounded-full justify-self-center"
-                        aria-label="Remove variant"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <div className="grid grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        required
+                        value={v.label}
+                        onChange={(e) => {
+                          const next = [...pVariants];
+                          next[idx] = { ...v, label: e.target.value };
+                          setPVariants(next);
+                        }}
+                        placeholder="Size (e.g. 24 cm)"
+                        className="col-span-5 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                      />
+                      <input
+                        type="number"
+                        required
+                        value={v.price}
+                        onChange={(e) => {
+                          const next = [...pVariants];
+                          next[idx] = { ...v, price: e.target.value };
+                          setPVariants(next);
+                        }}
+                        placeholder="Price ₹"
+                        className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                      />
+                      <input
+                        type="number"
+                        required
+                        value={v.mrp}
+                        onChange={(e) => {
+                          const next = [...pVariants];
+                          next[idx] = { ...v, mrp: e.target.value };
+                          setPVariants(next);
+                        }}
+                        placeholder="MRP ₹"
+                        className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                      />
+                      {pVariants.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPVariants((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="col-span-1 p-1.5 text-[#E11D48] hover:bg-rose-100 rounded-full justify-self-center"
+                          aria-label="Remove variant"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={v.weight}
+                        onChange={(e) => {
+                          const next = [...pVariants];
+                          next[idx] = { ...v, weight: e.target.value };
+                          setPVariants(next);
+                        }}
+                        placeholder="Weight (e.g. 1.60 kg)"
+                        className="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[11px] bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={v.sku}
+                        onChange={(e) => {
+                          const next = [...pVariants];
+                          next[idx] = { ...v, sku: e.target.value };
+                          setPVariants(next);
+                        }}
+                        placeholder="SKU (e.g. HC-HK-24)"
+                        className="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[11px] bg-white"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1292,18 +1419,75 @@ export const AdminPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">Product Studio Image</label>
-                <select
-                  value={pImage}
-                  onChange={(e) => setPImage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                <label className="block text-xs font-bold mb-1">
+                  Cooktops (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={pCooktops}
+                  onChange={(e) => setPCooktops(e.target.value)}
+                  placeholder="Gas, Induction, Ceramic"
+                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Multiple Product Images */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold">Product Images Gallery</label>
+                <button
+                  type="button"
+                  onClick={() => setPImages((prev) => [...prev, STUDIO_IMAGES[0].url])}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-neutral-300 text-[11px] font-semibold hover:bg-neutral-100"
                 >
-                  {STUDIO_IMAGES.map((img) => (
-                    <option key={img.url} value={img.url}>
-                      {img.label}
-                    </option>
-                  ))}
-                </select>
+                  <Plus className="w-3 h-3" /> Add Photo
+                </button>
+              </div>
+              <div className="space-y-2">
+                {pImages.map((imgUrl, idx) => (
+                  <div key={idx} className="flex gap-2 items-center">
+                    <select
+                      value={STUDIO_IMAGES.some((s) => s.url === imgUrl) ? imgUrl : '__custom__'}
+                      onChange={(e) => {
+                        if (e.target.value === '__custom__') return;
+                        const next = [...pImages];
+                        next[idx] = e.target.value;
+                        setPImages(next);
+                      }}
+                      className="px-2.5 py-2 rounded-xl border border-neutral-300 text-xs bg-white"
+                    >
+                      {STUDIO_IMAGES.map((img) => (
+                        <option key={img.url} value={img.url}>
+                          {img.label}
+                        </option>
+                      ))}
+                      {!STUDIO_IMAGES.some((s) => s.url === imgUrl) && (
+                        <option value="__custom__">Custom URL</option>
+                      )}
+                    </select>
+                    <input
+                      type="text"
+                      value={imgUrl}
+                      onChange={(e) => {
+                        const next = [...pImages];
+                        next[idx] = e.target.value;
+                        setPImages(next);
+                      }}
+                      placeholder="/images/... or https://..."
+                      className="flex-1 px-3 py-2 rounded-xl border border-neutral-300 text-xs"
+                    />
+                    {pImages.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setPImages((prev) => prev.filter((_, i) => i !== idx))}
+                        className="p-1.5 text-[#E11D48] hover:bg-rose-100 rounded-full"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -1315,6 +1499,46 @@ export const AdminPage: React.FC = () => {
                 onChange={(e) => setPDescription(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">
+                Key Highlights (✓ Checkmarks, 1 per line)
+              </label>
+              <textarea
+                rows={3}
+                value={pHighlights}
+                onChange={(e) => setPHighlights(e.target.value)}
+                placeholder={'Food-grade 18/8 SS 304 interior\nEncapsulated aluminum heat core'}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  Specifications (Label: Value, 1 per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={pSpecs}
+                  onChange={(e) => setPSpecs(e.target.value)}
+                  placeholder={'Construction: 2.8 mm Triply\nWarranty: 5 Years'}
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  Cooking &amp; Care Tips (1 per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={pCareTips}
+                  onChange={(e) => setPCareTips(e.target.value)}
+                  placeholder="Pre-heat on medium-low flame before cooking."
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

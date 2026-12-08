@@ -93,9 +93,11 @@ export const ProductDetailPage: React.FC = () => {
               alt={product.name}
               className="w-full h-full object-cover"
             />
-            {product.badge && (
-              <span className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#141414] text-white text-xs font-bold uppercase tracking-wider">
-                {product.badge}
+            {(product.badge || discountPct > 0) && (
+              <span className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#171717] text-white text-xs font-bold uppercase tracking-wider">
+                {product.badge && !product.badge.startsWith('Save ')
+                  ? product.badge
+                  : `Save ${discountPct}%`}
               </span>
             )}
           </div>
