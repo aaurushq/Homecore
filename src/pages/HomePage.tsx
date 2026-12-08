@@ -85,11 +85,14 @@ export const HomePage: React.FC = () => {
     testimonialsList.length > 0 ? testimonialsList[testimonialIdx % testimonialsList.length] : null;
 
   return (
-    <div style={{ backgroundColor: colors.background, color: colors.primary }}>
+    <div
+      className="overflow-x-clip"
+      style={{ backgroundColor: colors.background, color: colors.primary }}
+    >
       {/* 1. SLIDESHOW */}
       {hero.enabled && currentHero && (
-        <section className="px-3 sm:px-6 lg:px-8 pt-4 pb-10">
-          <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] min-h-[420px] sm:min-h-[540px] lg:min-h-[620px] flex items-end sm:items-center">
+        <section className="px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-8 sm:pb-10">
+          <div className="max-w-[1440px] mx-auto relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#171717] min-h-[380px] sm:min-h-[540px] lg:min-h-[620px] flex items-end sm:items-center">
             <img
               src={currentHero.image}
               alt={currentHero.title}
@@ -97,23 +100,25 @@ export const HomePage: React.FC = () => {
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover opacity-80"
             />
-            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
 
-            <div className="relative z-10 p-6 sm:p-12 lg:p-16 max-w-2xl text-white space-y-4">
+            <div className="relative z-10 p-5 pb-16 sm:p-12 lg:p-16 max-w-2xl text-white space-y-3 sm:space-y-4">
               <p
-                className="text-xs font-bold uppercase tracking-[0.2em]"
+                className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em]"
                 style={{ color: colors.topbarHighlight }}
               >
                 {currentHero.eyebrow}
               </p>
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold leading-none">
+              <h1 className="text-2xl sm:text-5xl lg:text-6xl font-bold leading-tight sm:leading-none">
                 {currentHero.title}
               </h1>
-              <p className="text-sm sm:text-base text-white/85 max-w-lg">{currentHero.subtitle}</p>
-              <div className="pt-2">
+              <p className="text-xs sm:text-base text-white/85 max-w-lg leading-relaxed">
+                {currentHero.subtitle}
+              </p>
+              <div className="pt-1 sm:pt-2">
                 <Link
                   to={currentHero.to || '/shop'}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-[#171717] hover:bg-neutral-200 text-sm font-semibold transition"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-full bg-white text-[#171717] hover:bg-neutral-200 text-xs sm:text-sm font-semibold transition"
                 >
                   <span>{currentHero.cta}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -122,7 +127,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             {heroSlides.length > 1 && (
-              <div className="absolute bottom-5 right-5 z-10 flex items-center gap-2">
+              <div className="absolute bottom-4 right-4 sm:bottom-5 sm:right-5 z-10 flex items-center gap-1.5 sm:gap-2">
                 {heroSlides.map((s, idx) => (
                   <button
                     key={s.id}
@@ -160,18 +165,18 @@ export const HomePage: React.FC = () => {
 
       {/* 2. EXCLUSIVE RANGE OF BEST SELLERS */}
       {sections.bestSellers.enabled && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <h2 className="text-2xl sm:text-4xl font-bold">{sections.bestSellers.title}</h2>
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-8 lg:py-14">
+          <div className="flex items-end justify-between gap-4 mb-5 sm:mb-8">
+            <h2 className="text-xl sm:text-4xl font-bold">{sections.bestSellers.title}</h2>
             <Link
               to="/shop"
-              className="text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
+              className="text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
             >
               View all
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-7">
             {bestSellers.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -181,8 +186,8 @@ export const HomePage: React.FC = () => {
 
       {/* 3. CULINARY SHOWCASE BANNER */}
       {sections.showcaseBanner.enabled && (
-        <section className="px-3 sm:px-6 lg:px-8 py-6">
-          <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] h-[300px] sm:h-[440px] lg:h-[520px] flex items-center justify-center text-center">
+        <section className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="max-w-[1440px] mx-auto relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#171717] h-[260px] sm:h-[440px] lg:h-[520px] flex items-center justify-center text-center">
             <img
               src={sections.showcaseBanner.image}
               alt={sections.showcaseBanner.title}
@@ -211,18 +216,18 @@ export const HomePage: React.FC = () => {
 
       {/* 4. EXCLUSIVE TRIPLY STEEL RANGE */}
       {sections.triplyRange.enabled && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <h2 className="text-2xl sm:text-4xl font-bold">{sections.triplyRange.title}</h2>
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-8 sm:py-12 lg:py-16">
+          <div className="flex items-end justify-between gap-4 mb-5 sm:mb-8">
+            <h2 className="text-xl sm:text-4xl font-bold">{sections.triplyRange.title}</h2>
             <Link
               to="/collections/triply"
-              className="text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
+              className="text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
             >
               View all
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-7">
             {triplyRange.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -232,23 +237,23 @@ export const HomePage: React.FC = () => {
 
       {/* 5. MUST HAVE COMBO FOR EVERY HOME */}
       {sections.combosRange.enabled && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-8 sm:py-10 lg:py-14">
+          <div className="flex items-end justify-between gap-3 mb-5 sm:mb-8">
             <div>
-              <p className="text-sm font-medium text-neutral-500 mb-1">
+              <p className="text-xs sm:text-sm font-medium text-neutral-500 mb-0.5 sm:mb-1">
                 {sections.combosRange.subtitle}
               </p>
-              <h2 className="text-2xl sm:text-4xl font-bold">{sections.combosRange.title}</h2>
+              <h2 className="text-xl sm:text-4xl font-bold">{sections.combosRange.title}</h2>
             </div>
             <Link
               to="/collections/super-combos"
-              className="text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
+              className="text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-70 shrink-0"
             >
               View all combos
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-7">
             {comboRange.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -258,16 +263,18 @@ export const HomePage: React.FC = () => {
 
       {/* 6. INTERACTIVE IMAGE COMPARISON SLIDER */}
       {sections.comparison.enabled && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
-          <div className="mb-8 space-y-2 max-w-3xl">
-            <p className="text-base font-medium text-neutral-600">{sections.comparison.subtitle}</p>
-            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold uppercase italic leading-tight">
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-8 sm:py-12 lg:py-16">
+          <div className="mb-5 sm:mb-8 space-y-1.5 sm:space-y-2 max-w-3xl">
+            <p className="text-xs sm:text-base font-medium text-neutral-600">
+              {sections.comparison.subtitle}
+            </p>
+            <h2 className="text-xl sm:text-4xl lg:text-5xl font-bold uppercase italic leading-tight">
               {sections.comparison.title}
             </h2>
           </div>
 
           <div
-            className="relative rounded-3xl overflow-hidden h-[340px] sm:h-[500px] lg:h-[600px] select-none border border-neutral-200"
+            className="relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-square sm:aspect-auto sm:h-[500px] lg:h-[600px] select-none border border-neutral-200 touch-pan-y"
             style={{ backgroundColor: colors.cardSurface }}
           >
             <img
@@ -277,7 +284,7 @@ export const HomePage: React.FC = () => {
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover"
             />
-            <span className="absolute top-5 right-5 z-10 px-3.5 py-1.5 rounded-full bg-black/75 text-white text-xs font-bold">
+            <span className="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-black/75 text-white text-[10px] sm:text-xs font-bold">
               {sections.comparison.rightLabel}
             </span>
 
@@ -292,7 +299,7 @@ export const HomePage: React.FC = () => {
                 decoding="async"
                 className="w-full h-full object-cover"
               />
-              <span className="absolute top-5 left-5 z-10 px-3.5 py-1.5 rounded-full bg-white text-[#171717] text-xs font-bold shadow">
+              <span className="absolute top-3 left-3 sm:top-5 sm:left-5 z-10 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white text-[#171717] text-[10px] sm:text-xs font-bold shadow">
                 {sections.comparison.leftLabel}
               </span>
             </div>
@@ -321,10 +328,10 @@ export const HomePage: React.FC = () => {
 
       {/* 7. SCROLLING TEXT MARQUEE */}
       {sections.marquee.enabled && sections.marquee.items.length > 0 && (
-        <section className="border-y border-neutral-200 py-5 overflow-hidden">
-          <div className="animate-marquee text-2xl sm:text-3xl font-bold tracking-tight">
+        <section className="border-y border-neutral-200 py-3.5 sm:py-5 overflow-hidden">
+          <div className="animate-marquee text-lg sm:text-3xl font-bold tracking-tight">
             {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center gap-12 pr-12">
+              <div key={dup} className="flex items-center gap-6 pr-6 sm:gap-12 sm:pr-12">
                 {sections.marquee.items.map((item, i) => (
                   <React.Fragment key={item + i}>
                     <span>{item}</span>
@@ -546,8 +553,8 @@ export const HomePage: React.FC = () => {
 
       {/* 10. COUNTDOWN TIMER BANNER */}
       {sections.countdown.enabled && (
-        <section className="px-3 sm:px-6 lg:px-8 py-6">
-          <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] min-h-[380px] sm:min-h-[480px] flex items-center justify-center text-center text-white">
+        <section className="px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="max-w-[1440px] mx-auto relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#171717] min-h-[320px] sm:min-h-[480px] flex items-center justify-center text-center text-white">
             <img
               src={sections.countdown.image}
               alt={sections.countdown.title}
@@ -555,23 +562,23 @@ export const HomePage: React.FC = () => {
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover opacity-35"
             />
-            <div className="relative z-10 px-6 py-12 space-y-6 max-w-2xl">
-              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+            <div className="relative z-10 px-5 py-10 sm:px-6 sm:py-12 space-y-5 sm:space-y-6 max-w-2xl">
+              <h2 className="text-xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
                 {sections.countdown.title}
               </h2>
 
-              <div className="flex items-center justify-center gap-4 sm:gap-7">
+              <div className="flex items-center justify-center gap-3 sm:gap-7">
                 {[
                   { val: String(days).padStart(2, '0'), lbl: 'Days' },
                   { val: String(hours).padStart(2, '0'), lbl: 'Hours' },
                   { val: String(mins).padStart(2, '0'), lbl: 'Mins' },
                   { val: String(secs).padStart(2, '0'), lbl: 'Secs' },
                 ].map((u) => (
-                  <div key={u.lbl} className="min-w-[60px]">
-                    <div className="text-3xl sm:text-5xl font-extrabold text-[#FCD34D] tabular-nums">
+                  <div key={u.lbl} className="min-w-[52px] sm:min-w-[60px]">
+                    <div className="text-2xl sm:text-5xl font-extrabold text-[#FCD34D] tabular-nums">
                       {u.val}
                     </div>
-                    <div className="text-xs uppercase tracking-widest text-white/75 mt-1">
+                    <div className="text-[10px] sm:text-xs uppercase tracking-widest text-white/75 mt-1">
                       {u.lbl}
                     </div>
                   </div>
@@ -615,7 +622,7 @@ export const HomePage: React.FC = () => {
       {/* 12. TESTIMONIALS BANNER */}
       {sections.testimonials.enabled && currentTestimonial && (
         <section className="px-3 sm:px-6 lg:px-8 py-4">
-          <div className="max-w-[1440px] mx-auto relative rounded-3xl overflow-hidden bg-[#171717] min-h-[380px] sm:min-h-[460px] flex items-center justify-center text-center text-white">
+          <div className="max-w-[1440px] mx-auto relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#171717] min-h-[320px] sm:min-h-[460px] flex items-center justify-center text-center text-white">
             <img
               src={sections.testimonials.backgroundImage}
               alt="Customer Testimonials"
@@ -623,13 +630,13 @@ export const HomePage: React.FC = () => {
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover opacity-30"
             />
-            <div className="relative z-10 px-6 py-12 max-w-3xl space-y-6">
+            <div className="relative z-10 px-5 py-10 sm:px-6 sm:py-12 max-w-3xl space-y-4 sm:space-y-6">
               <div className="flex justify-center gap-1">
                 {Array.from({ length: currentTestimonial.rating }).map((_, i) => (
-                  <Star key={i} className="w-5 h-5 fill-[#FCD34D] text-[#FCD34D]" />
+                  <Star key={i} className="w-4 h-4 sm:w-5 sm:h-5 fill-[#FCD34D] text-[#FCD34D]" />
                 ))}
               </div>
-              <blockquote className="text-xl sm:text-3xl font-medium leading-snug">
+              <blockquote className="text-base sm:text-3xl font-medium leading-snug">
                 &ldquo;{currentTestimonial.quote}&rdquo;
               </blockquote>
               <p className="text-sm font-semibold text-white/80">— {currentTestimonial.name}</p>

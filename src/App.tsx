@@ -64,8 +64,8 @@ const ToastBanner: React.FC = () => {
   const { toast } = useStore();
   if (!toast) return null;
   return (
-    <div className="fixed bottom-5 right-5 z-50 bg-[#141414] text-white px-4 py-3 rounded-2xl shadow-xl border border-white/15 flex items-center gap-2.5 text-xs font-bold">
-      <CheckCircle2 className="w-4 h-4 text-[#E5A96E]" />
+    <div className="fixed bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto z-50 bg-[#141414] text-white px-4 py-3 rounded-2xl shadow-xl border border-white/15 flex items-center gap-2.5 text-xs font-bold">
+      <CheckCircle2 className="w-4 h-4 text-[#E5A96E] shrink-0" />
       <span>{toast}</span>
     </div>
   );

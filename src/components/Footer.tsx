@@ -34,7 +34,7 @@ export const Footer: React.FC = () => {
 
       {/* Main Dark Rounded Footer */}
       <footer
-        className="text-white rounded-t-3xl pb-20 lg:pb-0"
+        className="text-white rounded-t-3xl pb-24 lg:pb-0"
         style={{ backgroundColor: siteConfig.colors.footerBg }}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 pb-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">

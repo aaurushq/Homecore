@@ -37,7 +37,7 @@ export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => {
         </span>
       )}
       <span
-        className={`text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase leading-none ${
+        className={`text-lg sm:text-2xl font-extrabold tracking-[-0.04em] uppercase leading-none ${
           light ? 'text-white' : 'text-[#171717]'
         }`}
       >
@@ -59,7 +59,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-neutral-200/80">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-18 lg:h-20 flex items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 h-16 lg:h-20 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Mobile Menu + Logo */}
         <div className="flex items-center gap-3">
           <button
@@ -192,14 +192,14 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Right Icons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
+            className="p-2 sm:p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
             aria-label="Search"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
           </button>
 
           <Link
@@ -213,12 +213,12 @@ export const Navbar: React.FC = () => {
 
           <Link
             to="/wishlist"
-            className="relative p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
+            className="relative p-2 sm:p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
             aria-label="Wishlist"
           >
-            <Heart className="w-5 h-5" />
+            <Heart className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
             {wishlist.length > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#E11D48] text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-4 h-4 rounded-full bg-[#E11D48] text-white text-[10px] font-bold flex items-center justify-center">
                 {wishlist.length}
               </span>
             )}
@@ -227,7 +227,7 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#171717] text-white hover:bg-neutral-800 transition text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#171717] text-white hover:bg-neutral-800 transition text-xs font-semibold"
             aria-label="Cart"
           >
             <ShoppingBag className="w-4 h-4" />

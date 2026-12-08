@@ -16,6 +16,7 @@ export const ShopPage: React.FC = () => {
   const [selectedMaterial, setSelectedMaterial] = useState<string>('all');
   const [maxPrice, setMaxPrice] = useState<number>(12000);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeCollection = COLLECTIONS.find((c) => c.slug === urlCollection);
 
@@ -48,31 +49,31 @@ export const ShopPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+    <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-6 sm:py-10">
       {/* Page Banner */}
-      <div className="bg-[#141414] text-white rounded-3xl p-7 sm:p-10 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#E5A96E]">
-            {activeCollection ? activeCollection.badge : 'Homecores Full Catalog'}
+      <div className="bg-[#171717] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-10 mb-6 sm:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+        <div className="space-y-1.5 sm:space-y-2 max-w-2xl">
+          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#FFDDBF]">
+            {activeCollection ? activeCollection.badge : 'Full Cookware Catalog'}
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
             {activeCollection ? activeCollection.title : 'All Cookware & Kitchen Essentials'}
           </h1>
-          <p className="text-sm text-white/75">
+          <p className="text-xs sm:text-sm text-white/75">
             {activeCollection
               ? activeCollection.description
               : 'Precision-engineered Triply Stainless Steel and HexaPro Honeycomb vessels with 5 to 10 years warranty.'}
           </p>
         </div>
-        <div className="text-sm font-semibold text-white/80 shrink-0">
+        <div className="text-xs sm:text-sm font-semibold text-white/80 shrink-0">
           Showing <strong className="text-white">{filtered.length}</strong> of {products.length}{' '}
           products
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-8">
-        {/* Sidebar Filters */}
-        <aside className="lg:col-span-3 space-y-6">
+      <div className="grid lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Sidebar Filters (collapsed on mobile behind toggle) */}
+        <aside className={`lg:col-span-3 space-y-6 ${filtersOpen ? 'block' : 'hidden lg:block'}`}>
           <div className="bg-white rounded-2xl border border-black/10 p-5 space-y-6 sticky top-24">
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold text-sm uppercase tracking-wider flex items-center gap-2">
@@ -171,20 +172,30 @@ export const ShopPage: React.FC = () => {
         </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-9 space-y-5">
-          <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-black/10">
-            <span className="text-xs font-semibold text-[#5C5B57]">
-              {filtered.length} product{filtered.length === 1 ? '' : 's'} matched
-            </span>
+        <div className="lg:col-span-9 space-y-4 sm:space-y-5">
+          <div className="flex items-center justify-between gap-2 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border border-neutral-200">
             <div className="flex items-center gap-2">
-              <label htmlFor="sort-select" className="text-xs font-bold text-[#5C5B57]">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((o) => !o)}
+                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#171717] text-white text-xs font-semibold"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>{filtersOpen ? 'Hide Filters' : 'Filters'}</span>
+              </button>
+              <span className="text-xs font-semibold text-neutral-500">
+                {filtered.length} product{filtered.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="sort-select" className="text-xs font-bold text-neutral-500 hidden sm:inline">
                 Sort:
               </label>
               <select
                 id="sort-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="text-xs font-bold bg-[#FAF9F6] border border-black/10 rounded-lg px-3 py-1.5 focus:outline-none"
+                className="text-xs font-bold bg-[#FAFAFA] border border-neutral-200 rounded-full px-3 py-1.5 focus:outline-none"
               >
                 <option value="featured">Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -195,7 +206,7 @@ export const ShopPage: React.FC = () => {
           </div>
 
           {filtered.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-black/10 p-12 text-center space-y-3">
+            <div className="bg-white rounded-3xl border border-black/10 p-10 sm:p-12 text-center space-y-3">
               <p className="text-lg font-bold">No cookware matches those filters</p>
               <p className="text-sm text-[#5C5B57]">
                 Try resetting the category, material, or price range.
@@ -207,13 +218,13 @@ export const ShopPage: React.FC = () => {
                   setSelectedMaterial('all');
                   setMaxPrice(12000);
                 }}
-                className="px-6 py-2.5 rounded-full bg-[#141414] text-white text-xs font-bold uppercase tracking-wider"
+                className="px-6 py-2.5 rounded-full bg-[#171717] text-white text-xs font-bold uppercase tracking-wider"
               >
                 Reset All Filters
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
               {filtered.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

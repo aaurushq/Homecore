@@ -36,7 +36,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {discountPct > 0 && (
           <span
-            className="absolute top-3 left-3 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-tight shadow-xs"
+            className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-white text-[10px] sm:text-[11px] font-bold tracking-tight shadow-xs"
             style={{ backgroundColor: siteConfig.colors.sale }}
           >
             Save {discountPct}%
@@ -46,10 +46,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}
-          className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition ${
+          className={`absolute top-2 right-2 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition ${
             isWishlisted
               ? 'text-white shadow'
-              : 'bg-white/90 text-[#171717] hover:bg-[#171717] hover:text-white opacity-0 group-hover:opacity-100'
+              : 'bg-white/90 text-[#171717] hover:bg-[#171717] hover:text-white lg:opacity-0 lg:group-hover:opacity-100'
           }`}
           style={isWishlisted ? { backgroundColor: siteConfig.colors.sale } : undefined}
           aria-label="Wishlist"
@@ -57,7 +57,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-current' : ''}`} />
         </button>
 
-        <div className="absolute inset-x-3 bottom-3 flex gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+        {/* Desktop hover actions */}
+        <div className="hidden lg:flex absolute inset-x-3 bottom-3 gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
           <button
             type="button"
             onClick={() => setQuickViewProduct(product)}
@@ -76,33 +77,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
       </div>
 
-      <div className="pt-3.5 flex-1 flex flex-col justify-between gap-2">
+      <div className="pt-2.5 sm:pt-3.5 flex-1 flex flex-col justify-between gap-2">
         <div>
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-[11px] uppercase tracking-wider text-neutral-500 font-medium">
-              Vendor: {siteConfig.brand.name}
+          <div className="flex items-center justify-between text-[11px] sm:text-xs mb-1 gap-1">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-neutral-500 font-medium truncate">
+              {siteConfig.brand.name}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold">
-              <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+            <span className="inline-flex items-center gap-0.5 sm:gap-1 font-semibold shrink-0">
+              <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
               {product.rating.toFixed(1)}
             </span>
           </div>
 
           <Link
             to={`/product/${product.slug}`}
-            className="block text-[15px] font-semibold leading-snug hover:underline line-clamp-2"
+            className="block text-[13px] sm:text-[15px] font-semibold leading-snug hover:underline line-clamp-2"
           >
             {product.name}
           </Link>
 
           {product.variants.length > 1 && (
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible no-scrollbar">
               {product.variants.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => setSelectedVariantId(v.id)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium border whitespace-nowrap transition shrink-0 ${
                     v.id === variant.id
                       ? 'text-white border-transparent'
                       : 'border-neutral-300 text-neutral-600 hover:border-neutral-800'
@@ -118,19 +119,40 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
         </div>
 
-        <div className="flex items-baseline gap-2 pt-1">
-          <span
-            className="text-sm sm:text-[15px] font-bold"
-            style={{ color: siteConfig.colors.sale }}
-          >
-            {product.variants.length > 1 ? 'From ' : ''}
-            {formatINR(variant.price)}
-          </span>
-          {variant.mrp > variant.price && (
-            <span className="text-xs text-neutral-400 line-through">
-              {formatINR(variant.mrp)}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-0.5">
+            <span
+              className="text-sm sm:text-[15px] font-bold"
+              style={{ color: siteConfig.colors.sale }}
+            >
+              {product.variants.length > 1 ? 'From ' : ''}
+              {formatINR(variant.price)}
             </span>
-          )}
+            {variant.mrp > variant.price && (
+              <span className="text-[11px] sm:text-xs text-neutral-400 line-through">
+                {formatINR(variant.mrp)}
+              </span>
+            )}
+          </div>
+
+          {/* Always-visible mobile action buttons */}
+          <div className="flex lg:hidden gap-1.5">
+            <button
+              type="button"
+              onClick={() => setQuickViewProduct(product)}
+              className="flex-1 py-2 px-2 rounded-full border border-neutral-300 text-[11px] font-semibold text-[#171717] active:bg-neutral-100"
+            >
+              Options
+            </button>
+            <button
+              type="button"
+              onClick={() => addToCart(product.id, variant.id, 1, true)}
+              className="flex-1 py-2 px-2 rounded-full text-white text-[11px] font-semibold active:opacity-90"
+              style={{ backgroundColor: siteConfig.colors.primary }}
+            >
+              + Add
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -455,22 +455,22 @@ export const AdminPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 grid lg:grid-cols-12 gap-8">
-        {/* Sidebar Navigation */}
+      <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10 py-5 sm:py-8 grid lg:grid-cols-12 gap-5 lg:gap-8">
+        {/* Sidebar Navigation (horizontal scroll bar on mobile, sidebar on desktop) */}
         <aside className="lg:col-span-3">
-          <nav className="bg-white rounded-2xl border border-neutral-200 p-2.5 space-y-1 sticky top-24">
+          <nav className="bg-white rounded-2xl border border-neutral-200 p-2 sm:p-2.5 flex lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto no-scrollbar lg:sticky lg:top-24">
             {[
-              { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
-              { id: 'customizer', label: 'Website Customizer (A–Z)', icon: Paintbrush },
+              { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+              { id: 'customizer', label: 'Customizer (A–Z)', icon: Paintbrush },
               { id: 'products', label: `Products (${products.length})`, icon: ShoppingBag },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
               { id: 'coupons', label: `Coupons (${coupons.length})`, icon: Tag },
               {
                 id: 'inquiries',
-                label: `Inquiries & Customers (${openInquiries} open)`,
+                label: `Tickets (${openInquiries})`,
                 icon: MessageSquare,
               },
-              { id: 'settings', label: 'Store Settings', icon: Settings },
+              { id: 'settings', label: 'Settings', icon: Settings },
             ].map((item) => {
               const active = activeTab === item.id;
               return (
@@ -478,14 +478,14 @@ export const AdminPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id as AdminTab)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold transition text-left ${
+                  className={`shrink-0 lg:w-full flex items-center gap-2 sm:gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-semibold transition text-left whitespace-nowrap ${
                     active
                       ? 'bg-[#171717] text-white'
                       : 'text-neutral-700 hover:bg-neutral-100'
                   }`}
                 >
                   <item.icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span>{item.label}</span>
                 </button>
               );
             })}

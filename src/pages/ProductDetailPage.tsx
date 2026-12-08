@@ -188,21 +188,21 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Quantity + Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center border border-black/15 rounded-xl bg-white h-12">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="inline-flex items-center border border-neutral-300 rounded-full bg-white h-11 sm:h-12">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="px-3.5 h-full hover:bg-black/5 rounded-l-xl"
+                className="px-3.5 h-full hover:bg-neutral-100 rounded-l-full"
                 aria-label="Decrease quantity"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="px-4 font-bold text-sm">{qty}</span>
+              <span className="px-3.5 font-bold text-sm">{qty}</span>
               <button
                 type="button"
                 onClick={() => setQty((q) => q + 1)}
-                className="px-3.5 h-full hover:bg-black/5 rounded-r-xl"
+                className="px-3.5 h-full hover:bg-neutral-100 rounded-r-full"
                 aria-label="Increase quantity"
               >
                 <Plus className="w-4 h-4" />
@@ -211,8 +211,21 @@ export const ProductDetailPage: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => toggleWishlist(product.id)}
+              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full border flex items-center justify-center transition sm:order-last ${
+                isWishlisted
+                  ? 'bg-[#E11D48] border-[#E11D48] text-white'
+                  : 'bg-white border-neutral-300 hover:border-[#171717]'
+              }`}
+              aria-label="Wishlist"
+            >
+              <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} />
+            </button>
+
+            <button
+              type="button"
               onClick={() => addToCart(product.id, variant.id, qty, true)}
-              className="flex-1 h-12 px-6 rounded-xl bg-[#141414] hover:bg-[#B87333] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition"
+              className="flex-1 min-w-[140px] h-11 sm:h-12 px-5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Add to Bag</span>
@@ -224,22 +237,9 @@ export const ProductDetailPage: React.FC = () => {
                 addToCart(product.id, variant.id, qty, false);
                 navigate('/checkout');
               }}
-              className="h-12 px-6 rounded-xl bg-[#B87333] hover:bg-[#965A22] text-white text-xs font-bold uppercase tracking-wider transition"
+              className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-full border-2 border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white text-xs font-bold uppercase tracking-wider transition"
             >
               Buy Now
-            </button>
-
-            <button
-              type="button"
-              onClick={() => toggleWishlist(product.id)}
-              className={`w-12 h-12 rounded-xl border flex items-center justify-center transition ${
-                isWishlisted
-                  ? 'bg-[#B87333] border-[#B87333] text-white'
-                  : 'bg-white border-black/15 hover:border-[#141414]'
-              }`}
-              aria-label="Wishlist"
-            >
-              <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} />
             </button>
           </div>
 
