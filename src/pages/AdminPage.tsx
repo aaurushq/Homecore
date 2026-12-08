@@ -119,9 +119,9 @@ export const AdminPage: React.FC = () => {
   const [pCategory, setPCategory] = useState<CategorySlug>('kadai');
   const [pCollection, setPCollection] = useState<Product['collection']>('honeycomb');
   const [pMaterial, setPMaterial] = useState<MaterialType>('Honeycomb Triply');
-  const [pPrice, setPPrice] = useState('2499');
-  const [pMrp, setPMrp] = useState('4299');
-  const [pVariantLabel, setPVariantLabel] = useState('24 cm (3.0 L)');
+  const [pVariants, setPVariants] = useState<
+    Array<{ id: string; label: string; price: string; mrp: string; weight: string; sku?: string }>
+  >([{ id: 'v1', label: '24 cm (3.0 L)', price: '2499', mrp: '4299', weight: '1.60 kg' }]);
   const [pWarranty, setPWarranty] = useState('5');
   const [pImage, setPImage] = useState('/images/prod-honeycomb-kadai.webp');
   const [pDescription, setPDescription] = useState('');
@@ -229,9 +229,9 @@ export const AdminPage: React.FC = () => {
     setPCategory('kadai');
     setPCollection('honeycomb');
     setPMaterial('Honeycomb Triply');
-    setPPrice('2499');
-    setPMrp('4299');
-    setPVariantLabel('24 cm (3.0 L)');
+    setPVariants([
+      { id: `v-${Date.now()}`, label: '24 cm (3.0 L)', price: '2499', mrp: '4299', weight: '1.60 kg' },
+    ]);
     setPWarranty('5');
     setPImage('/images/prod-honeycomb-kadai.webp');
     setPDescription('3-layer Triply Stainless Steel cookware engineered for zero-oil cooking.');
@@ -245,35 +245,66 @@ export const AdminPage: React.FC = () => {
     setPCategory(p.category);
     setPCollection(p.collection);
     setPMaterial(p.material);
-    setPPrice(String(p.variants[0]?.price || 1999));
-    setPMrp(String(p.variants[0]?.mrp || 2999));
-    setPVariantLabel(p.variants[0]?.label || 'Standard');
+    setPVariants(
+      p.variants.map((v) => ({
+        id: v.id,
+        label: v.label,
+        price: String(v.price),
+        mrp: String(v.mrp),
+        weight: v.weight,
+        sku: v.sku,
+      }))
+    );
     setPWarranty(String(p.warrantyYears));
     setPImage(p.images[0] || '/images/prod-honeycomb-kadai.webp');
     setPDescription(p.description);
     setProductModalOpen(true);
   };
 
+  const matchingExistingProduct = useMemo(() => {
+    if (editingProduct) return null;
+    const normName = pName.trim().toLowerCase();
+    const normShort = (pShortName.trim() || pName.trim()).toLowerCase();
+    if (!normName) return null;
+    return (
+      products.find(
+        (p) =>
+          p.name.trim().toLowerCase() === normName ||
+          p.shortName.trim().toLowerCase() === normShort
+      ) || null
+    );
+  }, [editingProduct, pName, pShortName, products]);
+
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    const priceNum = Math.max(100, Number(pPrice) || 1999);
-    const mrpNum = Math.max(priceNum, Number(pMrp) || priceNum);
     const catInfo = CATEGORIES.find((c) => c.slug === pCategory);
-    const pct = getDiscountPercent(priceNum, mrpNum);
+    const builtVariants = pVariants
+      .filter((v) => v.label.trim().length > 0)
+      .map((v, idx) => {
+        const priceNum = Math.max(100, Number(v.price) || 1999);
+        const mrpNum = Math.max(priceNum, Number(v.mrp) || priceNum);
+        const lbl = v.label.trim();
+        return {
+          id: v.id || `var-${Date.now()}-${idx}`,
+          label: lbl,
+          capacityOrSize: lbl.split('(')[0].trim() || lbl,
+          price: priceNum,
+          mrp: mrpNum,
+          sku: v.sku || `HC-${Date.now().toString().slice(-5)}-${idx + 1}`,
+          weight: v.weight.trim() || '1.50 kg',
+        };
+      });
+
+    if (builtVariants.length === 0) return;
+
+    const firstV = builtVariants[0];
+    const pct = getDiscountPercent(firstV.price, firstV.mrp);
     const slug = (pShortName || pName)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
 
     if (editingProduct) {
-      const updatedVariants = [...editingProduct.variants];
-      updatedVariants[0] = {
-        ...updatedVariants[0],
-        label: pVariantLabel,
-        capacityOrSize: pVariantLabel.split(' ')[0] || pVariantLabel,
-        price: priceNum,
-        mrp: mrpNum,
-      };
       updateProduct({
         ...editingProduct,
         name: pName.trim(),
@@ -286,7 +317,23 @@ export const AdminPage: React.FC = () => {
         warrantyYears: Number(pWarranty) || 5,
         images: [pImage, ...editingProduct.images.slice(1)],
         description: pDescription.trim(),
-        variants: updatedVariants,
+        variants: builtVariants,
+      });
+    } else if (matchingExistingProduct) {
+      const merged = [...matchingExistingProduct.variants];
+      for (const nv of builtVariants) {
+        const dupIdx = merged.findIndex(
+          (ev) => ev.label.trim().toLowerCase() === nv.label.trim().toLowerCase()
+        );
+        if (dupIdx > -1) {
+          merged[dupIdx] = { ...merged[dupIdx], ...nv, id: merged[dupIdx].id };
+        } else {
+          merged.push(nv);
+        }
+      }
+      updateProduct({
+        ...matchingExistingProduct,
+        variants: merged,
       });
     } else {
       const newId = `hc-custom-${Date.now()}`;
@@ -302,8 +349,8 @@ export const AdminPage: React.FC = () => {
         material: pMaterial,
         badge: pct > 0 ? `Save ${pct}%` : 'New Arrival',
         isNew: true,
-        rating: 4.8,
-        reviewCount: 1,
+        rating: 5,
+        reviewCount: 0,
         warrantyYears: Number(pWarranty) || 5,
         cooktops: ['Gas', 'Induction', 'Ceramic'],
         images: [pImage],
@@ -313,17 +360,7 @@ export const AdminPage: React.FC = () => {
           'Encapsulated aluminum heat core',
           `${pWarranty}-Year Homecores Manufacturer Warranty`,
         ],
-        variants: [
-          {
-            id: `${newId}-v1`,
-            label: pVariantLabel,
-            capacityOrSize: pVariantLabel,
-            price: priceNum,
-            mrp: mrpNum,
-            sku: `HC-${Date.now().toString().slice(-5)}`,
-            weight: '1.60 kg',
-          },
-        ],
+        variants: builtVariants,
         specs: [
           { label: 'Material', value: pMaterial },
           { label: 'Warranty', value: `${pWarranty} Years` },
@@ -1154,38 +1191,99 @@ export const AdminPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-bold mb-1">Sale Price (₹) *</label>
-                <input
-                  type="number"
-                  required
-                  value={pPrice}
-                  onChange={(e) => setPPrice(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
-                />
+            {matchingExistingProduct && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+                Product <strong>&ldquo;{matchingExistingProduct.shortName}&rdquo;</strong> already
+                exists — saving will add these size variants into the same product card instead of
+                creating a duplicate.
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">MRP (₹) *</label>
-                <input
-                  type="number"
-                  required
-                  value={pMrp}
-                  onChange={(e) => setPMrp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
-                />
+            )}
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold">Sizes / Variants &amp; Pricing *</label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPVariants((prev) => [
+                      ...prev,
+                      {
+                        id: `v-${Date.now()}-${prev.length}`,
+                        label: '',
+                        price: prev[prev.length - 1]?.price || '2499',
+                        mrp: prev[prev.length - 1]?.mrp || '4299',
+                        weight: '1.60 kg',
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#171717] text-white text-[11px] font-semibold"
+                >
+                  <Plus className="w-3 h-3" /> Add Size
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Size / Variant</label>
-                <input
-                  type="text"
-                  value={pVariantLabel}
-                  onChange={(e) => setPVariantLabel(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
-                />
+
+              <div className="space-y-2">
+                {pVariants.map((v, idx) => (
+                  <div
+                    key={v.id}
+                    className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#FAFAFA] border border-neutral-200"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={v.label}
+                      onChange={(e) => {
+                        const next = [...pVariants];
+                        next[idx] = { ...v, label: e.target.value };
+                        setPVariants(next);
+                      }}
+                      placeholder="Size (e.g. 22 cm)"
+                      className="col-span-5 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                    />
+                    <input
+                      type="number"
+                      required
+                      value={v.price}
+                      onChange={(e) => {
+                        const next = [...pVariants];
+                        next[idx] = { ...v, price: e.target.value };
+                        setPVariants(next);
+                      }}
+                      placeholder="Price ₹"
+                      className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                    />
+                    <input
+                      type="number"
+                      required
+                      value={v.mrp}
+                      onChange={(e) => {
+                        const next = [...pVariants];
+                        next[idx] = { ...v, mrp: e.target.value };
+                        setPVariants(next);
+                      }}
+                      placeholder="MRP ₹"
+                      className="col-span-3 px-2.5 py-2 rounded-lg border border-neutral-300 text-xs bg-white"
+                    />
+                    {pVariants.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPVariants((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="col-span-1 p-1.5 text-[#E11D48] hover:bg-rose-100 rounded-full justify-self-center"
+                        aria-label="Remove variant"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold mb-1">Warranty (Yrs)</label>
+                <label className="block text-xs font-bold mb-1">Warranty (Years)</label>
                 <input
                   type="number"
                   value={pWarranty}
@@ -1193,21 +1291,20 @@ export const AdminPage: React.FC = () => {
                   className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">Product Studio Image</label>
-              <select
-                value={pImage}
-                onChange={(e) => setPImage(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
-              >
-                {STUDIO_IMAGES.map((img) => (
-                  <option key={img.url} value={img.url}>
-                    {img.label} ({img.url})
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label className="block text-xs font-bold mb-1">Product Studio Image</label>
+                <select
+                  value={pImage}
+                  onChange={(e) => setPImage(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                >
+                  {STUDIO_IMAGES.map((img) => (
+                    <option key={img.url} value={img.url}>
+                      {img.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
@@ -1232,7 +1329,11 @@ export const AdminPage: React.FC = () => {
                 type="submit"
                 className="px-6 py-2.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold"
               >
-                {editingProduct ? 'Save Changes' : 'Publish Product'}
+                {editingProduct
+                  ? 'Save Changes'
+                  : matchingExistingProduct
+                  ? 'Add Sizes to Existing Product'
+                  : 'Publish Product'}
               </button>
             </div>
           </form>
