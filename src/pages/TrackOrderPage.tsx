@@ -1,18 +1,61 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, PackageCheck, Search, Truck } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { supabase } from '../lib/supabase';
+import type { OrderRecord } from '../types/store';
 
 const STAGES = ['Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered'] as const;
+
+type TrackedOrder = Pick<
+  OrderRecord,
+  'id' | 'createdAt' | 'status' | 'estimatedDelivery' | 'items' | 'total'
+>;
 
 export const TrackOrderPage: React.FC = () => {
   const { orders } = useStore();
   const [params] = useSearchParams();
   const initialId = params.get('id') || orders[0]?.id || '';
   const [queryId, setQueryId] = useState(initialId);
+  const [remoteMatch, setRemoteMatch] = useState<TrackedOrder | null>(null);
+  const [searching, setSearching] = useState(false);
 
-  const matched = orders.find((o) => o.id.toLowerCase() === queryId.trim().toLowerCase());
+  const localMatch = orders.find((o) => o.id.toLowerCase() === queryId.trim().toLowerCase());
+
+  useEffect(() => {
+    const clean = queryId.trim();
+    if (!clean) {
+      setRemoteMatch(null);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    void supabase
+      .rpc('track_order_status', { p_order_id: clean })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSearching(false);
+        const row = Array.isArray(data) ? data[0] : null;
+        if (row) {
+          setRemoteMatch({
+            id: String(row.id),
+            createdAt: String(row.created_at_label),
+            status: row.status as OrderRecord['status'],
+            estimatedDelivery: String(row.estimated_delivery),
+            items: row.items as OrderRecord['items'],
+            total: Number(row.total),
+          });
+        } else {
+          setRemoteMatch(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryId]);
+
+  const matched: TrackedOrder | undefined = remoteMatch || localMatch;
   const stageIdx = matched ? STAGES.indexOf(matched.status) : -1;
 
   return (
@@ -43,7 +86,7 @@ export const TrackOrderPage: React.FC = () => {
           type="submit"
           className="px-6 py-2.5 rounded-full bg-[#171717] text-white text-xs font-semibold"
         >
-          Track
+          {searching ? 'Checking...' : 'Track'}
         </button>
       </form>
 

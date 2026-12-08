@@ -56,19 +56,6 @@ const ORDER_STATUSES: OrderRecord['status'][] = [
   'Delivered',
 ];
 
-const ADMIN_CREDENTIAL_HASH =
-  '3611a7b894fb02452f2b4c379df0b17bd6c3532783c272afd7bbc4fdd63e5ea2';
-const SESSION_KEY = 'hc_portal_session';
-const SESSION_TTL_MS = 30 * 60 * 1000;
-
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 export const AdminPage: React.FC = () => {
   const {
     siteConfig,
@@ -76,6 +63,10 @@ export const AdminPage: React.FC = () => {
     orders,
     coupons,
     inquiries,
+    isAdmin,
+    authReady,
+    signInAdmin,
+    signOutAdmin,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -87,23 +78,10 @@ export const AdminPage: React.FC = () => {
     resetStoreData,
   } = useStore();
 
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return false;
-      const exp = Number(raw);
-      if (!Number.isFinite(exp) || Date.now() > exp) {
-        sessionStorage.removeItem(SESSION_KEY);
-        return false;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  });
   const [emailInput, setEmailInput] = useState('');
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
 
@@ -209,11 +187,10 @@ export const AdminPage: React.FC = () => {
       setPinError(`Too many failed attempts. Try again in ${secs}s.`);
       return;
     }
-    const candidate = `${emailInput.trim().toLowerCase()}:${pinInput}`;
-    const digest = await sha256Hex(candidate);
-    if (digest === ADMIN_CREDENTIAL_HASH) {
-      sessionStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_TTL_MS));
-      setUnlocked(true);
+    setSigningIn(true);
+    const res = await signInAdmin(emailInput, pinInput);
+    setSigningIn(false);
+    if (res.ok) {
       setPinError('');
       setFailedAttempts(0);
       setPinInput('');
@@ -225,14 +202,13 @@ export const AdminPage: React.FC = () => {
         setFailedAttempts(0);
         setPinError('Too many failed attempts. Portal locked for 30 seconds.');
       } else {
-        setPinError('Invalid administrator credentials.');
+        setPinError(res.message || 'Invalid administrator credentials.');
       }
     }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setUnlocked(false);
+  const handleLogout = async () => {
+    await signOutAdmin();
     setEmailInput('');
     setPinInput('');
   };
@@ -469,7 +445,15 @@ export const AdminPage: React.FC = () => {
     setCLabel('');
   };
 
-  if (!unlocked) {
+  if (!authReady) {
+    return (
+      <div className="min-h-[65vh] flex items-center justify-center bg-[#FAFAFA]">
+        <div className="w-8 h-8 rounded-full border-2 border-neutral-300 border-t-[#171717] animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-[#FAFAFA]">
         <form
@@ -520,9 +504,10 @@ export const AdminPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="w-full py-3.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-sm font-semibold transition"
+            disabled={signingIn}
+            className="w-full py-3.5 rounded-full bg-[#171717] hover:bg-neutral-800 disabled:opacity-60 text-white text-sm font-semibold transition"
           >
-            Sign In
+            {signingIn ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
       </div>

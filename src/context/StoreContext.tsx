@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { COUPONS, PRODUCTS } from '../data/catalog';
 import { DEFAULT_SITE_CONFIG } from '../data/defaultSiteConfig';
+import { supabase } from '../lib/supabase';
 import type { SiteConfig } from '../types/siteConfig';
 import type {
   CartItem,
@@ -27,6 +28,11 @@ interface StoreContextValue {
   searchOpen: boolean;
   quickViewProduct: Product | null;
   toast: string | null;
+  isAdmin: boolean;
+  authReady: boolean;
+  signInAdmin: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
+  signOutAdmin: () => Promise<void>;
+  refreshPublicData: () => Promise<void>;
   setCartOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
   setQuickViewProduct: (product: Product | null) => void;
@@ -40,7 +46,6 @@ interface StoreContextValue {
   placeOrder: (customer: OrderRecord['customer'], paymentMethod: string) => OrderRecord;
   addReview: (productId: string, review: Omit<ProductReview, 'id' | 'date' | 'verified'>) => void;
   showToast: (msg: string) => void;
-  // Admin actions
   addProduct: (product: Product) => void;
   updateProduct: (product: Product) => void;
   deleteProduct: (productId: string) => void;
@@ -77,23 +82,23 @@ function safeLoad<T>(key: string, fallback: T): T {
   }
 }
 
+function mergeSiteConfig(saved: Partial<SiteConfig>): SiteConfig {
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...saved,
+    brand: { ...DEFAULT_SITE_CONFIG.brand, ...(saved.brand || {}) },
+    colors: { ...DEFAULT_SITE_CONFIG.colors, ...(saved.colors || {}) },
+    announcement: { ...DEFAULT_SITE_CONFIG.announcement, ...(saved.announcement || {}) },
+    hero: { ...DEFAULT_SITE_CONFIG.hero, ...(saved.hero || {}) },
+    sections: { ...DEFAULT_SITE_CONFIG.sections, ...(saved.sections || {}) },
+    footer: { ...DEFAULT_SITE_CONFIG.footer, ...(saved.footer || {}) },
+  };
+}
+
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
-    const saved = safeLoad<Partial<SiteConfig>>('hc_site_config', {});
-    return {
-      ...DEFAULT_SITE_CONFIG,
-      ...saved,
-      brand: { ...DEFAULT_SITE_CONFIG.brand, ...(saved.brand || {}) },
-      colors: { ...DEFAULT_SITE_CONFIG.colors, ...(saved.colors || {}) },
-      announcement: { ...DEFAULT_SITE_CONFIG.announcement, ...(saved.announcement || {}) },
-      hero: { ...DEFAULT_SITE_CONFIG.hero, ...(saved.hero || {}) },
-      sections: {
-        ...DEFAULT_SITE_CONFIG.sections,
-        ...(saved.sections || {}),
-      },
-      footer: { ...DEFAULT_SITE_CONFIG.footer, ...(saved.footer || {}) },
-    };
-  });
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() =>
+    mergeSiteConfig(safeLoad<Partial<SiteConfig>>('hc_site_config', {}))
+  );
   const [products, setProducts] = useState<Product[]>(() => safeLoad('hc_products', PRODUCTS));
   const [coupons, setCoupons] = useState<CouponRule[]>(() => safeLoad('hc_coupons', DEFAULT_COUPONS));
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() =>
@@ -116,6 +121,153 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  const refreshPublicData = useCallback(async () => {
+    const [cfgRes, prodRes, coupRes, revRes] = await Promise.all([
+      supabase.from('site_settings').select('config').eq('id', 'default').maybeSingle(),
+      supabase
+        .from('products')
+        .select('data')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase.from('coupons').select('code,type,value,min_order,label,active'),
+      supabase
+        .from('product_reviews')
+        .select('id,product_id,author,city,rating,date_label,title,comment,verified')
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (cfgRes.data?.config) {
+      setSiteConfig(mergeSiteConfig(cfgRes.data.config as Partial<SiteConfig>));
+    }
+
+    if (prodRes.data && prodRes.data.length > 0) {
+      setProducts(prodRes.data.map((row) => row.data as Product));
+    }
+
+    if (coupRes.data && coupRes.data.length > 0) {
+      setCoupons(
+        coupRes.data.map((c) => ({
+          code: String(c.code),
+          type: c.type === 'flat' ? 'flat' : 'percent',
+          value: Number(c.value),
+          minOrder: Number(c.min_order),
+          label: String(c.label),
+          active: Boolean(c.active),
+        }))
+      );
+    }
+
+    if (revRes.data) {
+      const grouped: Record<string, ProductReview[]> = {};
+      for (const r of revRes.data) {
+        const pid = String(r.product_id);
+        if (!grouped[pid]) grouped[pid] = [];
+        grouped[pid].push({
+          id: String(r.id),
+          author: String(r.author),
+          city: String(r.city),
+          rating: Number(r.rating),
+          date: String(r.date_label),
+          title: String(r.title),
+          comment: String(r.comment),
+          verified: Boolean(r.verified),
+        });
+      }
+      setCustomReviews(grouped);
+    }
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    const [ordRes, inqRes] = await Promise.all([
+      supabase
+        .from('orders')
+        .select(
+          'id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,customer'
+        )
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('inquiries')
+        .select('id,type,name,email,phone,order_id,message,status,created_at_label')
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (ordRes.data) {
+      setOrders(
+        ordRes.data.map((o) => ({
+          id: String(o.id),
+          createdAt: String(o.created_at_label),
+          status: o.status as OrderRecord['status'],
+          estimatedDelivery: String(o.estimated_delivery),
+          items: o.items as OrderRecord['items'],
+          subtotal: Number(o.subtotal),
+          discount: Number(o.discount),
+          shipping: Number(o.shipping),
+          total: Number(o.total),
+          couponCode: o.coupon_code ? String(o.coupon_code) : undefined,
+          paymentMethod: String(o.payment_method),
+          customer: o.customer as OrderRecord['customer'],
+        }))
+      );
+    }
+
+    if (inqRes.data) {
+      setInquiries(
+        inqRes.data.map((i) => ({
+          id: String(i.id),
+          type: i.type as InquiryRecord['type'],
+          name: String(i.name),
+          email: String(i.email),
+          phone: String(i.phone),
+          orderId: i.order_id ? String(i.order_id) : undefined,
+          message: String(i.message),
+          status: i.status as InquiryRecord['status'],
+          createdAt: String(i.created_at_label),
+        }))
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshPublicData();
+
+    void supabase.auth.getSession().then(({ data }) => {
+      const adminOk = data.session?.user?.app_metadata?.role === 'admin';
+      setIsAdmin(adminOk);
+      setAuthReady(true);
+      if (adminOk) {
+        void refreshAdminData();
+      }
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const adminOk = session?.user?.app_metadata?.role === 'admin';
+      setIsAdmin(adminOk);
+      setAuthReady(true);
+      if (adminOk) {
+        void refreshAdminData();
+      }
+    });
+
+    const onFocus = () => {
+      void refreshPublicData();
+    };
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      authSub.subscription.unsubscribe();
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [refreshPublicData, refreshAdminData]);
 
   useEffect(() => {
     localStorage.setItem('hc_site_config', JSON.stringify(siteConfig));
@@ -154,23 +306,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     localStorage.setItem('hc_coupon', JSON.stringify(appliedCoupon));
   }, [appliedCoupon]);
 
-  // Real-time multi-tab sync so changes in /hc-portal reflect immediately in open storefront tabs
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (!e.newValue) return;
       try {
         if (e.key === 'hc_site_config') {
-          const parsed = JSON.parse(e.newValue) as Partial<SiteConfig>;
-          setSiteConfig({
-            ...DEFAULT_SITE_CONFIG,
-            ...parsed,
-            brand: { ...DEFAULT_SITE_CONFIG.brand, ...(parsed.brand || {}) },
-            colors: { ...DEFAULT_SITE_CONFIG.colors, ...(parsed.colors || {}) },
-            announcement: { ...DEFAULT_SITE_CONFIG.announcement, ...(parsed.announcement || {}) },
-            hero: { ...DEFAULT_SITE_CONFIG.hero, ...(parsed.hero || {}) },
-            sections: { ...DEFAULT_SITE_CONFIG.sections, ...(parsed.sections || {}) },
-            footer: { ...DEFAULT_SITE_CONFIG.footer, ...(parsed.footer || {}) },
-          });
+          setSiteConfig(mergeSiteConfig(JSON.parse(e.newValue) as Partial<SiteConfig>));
         } else if (e.key === 'hc_products') {
           setProducts(JSON.parse(e.newValue) as Product[]);
         } else if (e.key === 'hc_coupons') {
@@ -181,18 +322,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setInquiries(JSON.parse(e.newValue) as InquiryRecord[]);
         }
       } catch {
-        // ignore malformed storage sync
+        // ignore
       }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 3200);
+  const signInAdmin = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error || !data.session) {
+      return { ok: false, message: error?.message || 'Invalid administrator credentials.' };
+    }
+    if (data.user.app_metadata?.role !== 'admin') {
+      await supabase.auth.signOut();
+      return { ok: false, message: 'This account does not have administrator access.' };
+    }
+    setIsAdmin(true);
+    await Promise.all([refreshPublicData(), refreshAdminData()]);
+    return { ok: true };
+  };
+
+  const signOutAdmin = async () => {
+    await supabase.auth.signOut();
+    setIsAdmin(false);
   };
 
   const addToCart = (
@@ -286,7 +442,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const code = rawCode.trim().toUpperCase();
     const coupon = coupons.find((c) => c.code === code && c.active);
     if (!coupon) {
-      return { ok: false, message: 'Invalid or inactive coupon code. Try HOMECORE15 or FIRST10.' };
+      return { ok: false, message: 'Invalid or inactive coupon code.' };
     }
     if (subtotal < coupon.minOrder) {
       return {
@@ -345,6 +501,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     setOrders((prev) => [newOrder, ...prev]);
     clearCart();
+
+    void supabase
+      .from('orders')
+      .insert({
+        id: newOrder.id,
+        created_at_label: newOrder.createdAt,
+        status: newOrder.status,
+        estimated_delivery: newOrder.estimatedDelivery,
+        items: newOrder.items,
+        subtotal: newOrder.subtotal,
+        discount: newOrder.discount,
+        shipping: newOrder.shipping,
+        total: newOrder.total,
+        coupon_code: newOrder.couponCode || null,
+        payment_method: newOrder.paymentMethod,
+        customer: newOrder.customer,
+      })
+      .then(({ error }) => {
+        if (error) showToast('Saved locally; cloud sync failed');
+      });
+
     return newOrder;
   };
 
@@ -366,46 +543,130 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ...prev,
       [productId]: [newRev, ...(prev[productId] || [])],
     }));
-    showToast('Thank you! Your review has been published.');
+
+    void supabase
+      .from('product_reviews')
+      .insert({
+        id: newRev.id,
+        product_id: productId,
+        author: newRev.author,
+        city: newRev.city,
+        rating: newRev.rating,
+        date_label: newRev.date,
+        title: newRev.title,
+        comment: newRev.comment,
+        verified: true,
+      })
+      .then(({ error }) => {
+        showToast(
+          error ? 'Review saved locally' : 'Thank you! Your review has been published.'
+        );
+      });
   };
 
-  // Admin actions
+  // Admin cloud-synced mutations
   const addProduct = (product: Product) => {
     setProducts((prev) => [product, ...prev]);
-    showToast(`Added "${product.shortName}" to catalog`);
+    void supabase
+      .from('products')
+      .upsert(
+        {
+          id: product.id,
+          slug: product.slug,
+          category: product.category,
+          collection: product.collection,
+          sort_order: -1,
+          data: product,
+        },
+        { onConflict: 'id' }
+      )
+      .then(({ error }) => {
+        showToast(error ? `Cloud save error: ${error.message}` : `Added "${product.shortName}" live`);
+      });
   };
 
   const updateProduct = (product: Product) => {
     setProducts((prev) => prev.map((p) => (p.id === product.id ? product : p)));
-    showToast(`Updated "${product.shortName}"`);
+    void supabase
+      .from('products')
+      .upsert(
+        {
+          id: product.id,
+          slug: product.slug,
+          category: product.category,
+          collection: product.collection,
+          data: product,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      )
+      .then(({ error }) => {
+        showToast(error ? `Cloud save error: ${error.message}` : `Updated "${product.shortName}" live`);
+      });
   };
 
   const deleteProduct = (productId: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     setCart((prev) => prev.filter((item) => item.productId !== productId));
-    showToast('Product deleted from catalog');
+    void supabase
+      .from('products')
+      .delete()
+      .eq('id', productId)
+      .then(({ error }) => {
+        showToast(error ? `Cloud delete error: ${error.message}` : 'Product deleted live');
+      });
   };
 
   const updateOrderStatus = (orderId: string, status: OrderRecord['status']) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
-    showToast(`Order ${orderId} marked as ${status}`);
+    void supabase
+      .from('orders')
+      .update({ status })
+      .eq('id', orderId)
+      .then(({ error }) => {
+        showToast(
+          error ? `Cloud update error: ${error.message}` : `Order ${orderId} marked as ${status}`
+        );
+      });
   };
 
   const addCoupon = (coupon: CouponRule) => {
     setCoupons((prev) => [coupon, ...prev.filter((c) => c.code !== coupon.code)]);
-    showToast(`Coupon ${coupon.code} created`);
+    void supabase
+      .from('coupons')
+      .upsert(
+        {
+          code: coupon.code,
+          type: coupon.type,
+          value: coupon.value,
+          min_order: coupon.minOrder,
+          label: coupon.label,
+          active: coupon.active,
+        },
+        { onConflict: 'code' }
+      )
+      .then(({ error }) => {
+        showToast(error ? `Cloud save error: ${error.message}` : `Coupon ${coupon.code} live`);
+      });
   };
 
   const toggleCouponActive = (code: string) => {
-    setCoupons((prev) =>
-      prev.map((c) => (c.code === code ? { ...c, active: !c.active } : c))
-    );
+    const current = coupons.find((c) => c.code === code);
+    const nextActive = current ? !current.active : true;
+    setCoupons((prev) => prev.map((c) => (c.code === code ? { ...c, active: nextActive } : c)));
+    void supabase.from('coupons').update({ active: nextActive }).eq('code', code);
   };
 
   const deleteCoupon = (code: string) => {
     setCoupons((prev) => prev.filter((c) => c.code !== code));
     if (appliedCoupon === code) setAppliedCoupon(null);
-    showToast(`Deleted coupon ${code}`);
+    void supabase
+      .from('coupons')
+      .delete()
+      .eq('code', code)
+      .then(({ error }) => {
+        showToast(error ? `Cloud delete error: ${error.message}` : `Deleted coupon ${code}`);
+      });
   };
 
   const addInquiry = (inquiry: Omit<InquiryRecord, 'id' | 'status' | 'createdAt'>) => {
@@ -423,24 +684,50 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }),
     };
     setInquiries((prev) => [record, ...prev]);
+
+    void supabase.from('inquiries').insert({
+      id: record.id,
+      type: record.type,
+      name: record.name,
+      email: record.email,
+      phone: record.phone,
+      order_id: record.orderId || null,
+      message: record.message,
+      status: record.status,
+      created_at_label: record.createdAt,
+    });
+
     return id;
   };
 
   const toggleInquiryStatus = (id: string) => {
+    const current = inquiries.find((i) => i.id === id);
+    const nextStatus = current?.status === 'Open' ? 'Resolved' : 'Open';
     setInquiries((prev) =>
-      prev.map((inq) =>
-        inq.id === id ? { ...inq, status: inq.status === 'Open' ? 'Resolved' : 'Open' } : inq
-      )
+      prev.map((inq) => (inq.id === id ? { ...inq, status: nextStatus } : inq))
     );
+    void supabase.from('inquiries').update({ status: nextStatus }).eq('id', id);
   };
 
   const updateSiteConfig = (next: SiteConfig, silent = false) => {
     setSiteConfig(next);
-    if (!silent) showToast('Website customizations saved & live!');
+    void supabase
+      .from('site_settings')
+      .upsert(
+        { id: 'default', config: next, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      )
+      .then(({ error }) => {
+        if (error) {
+          showToast(`Cloud save error: ${error.message}`);
+        } else if (!silent) {
+          showToast('Website customizations published live to all devices!');
+        }
+      });
   };
 
   const resetSiteConfig = () => {
-    setSiteConfig(DEFAULT_SITE_CONFIG);
+    updateSiteConfig(DEFAULT_SITE_CONFIG, true);
     showToast('Website theme & layout reset to defaults');
   };
 
@@ -452,6 +739,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSiteConfig(DEFAULT_SITE_CONFIG);
     setCart([]);
     setAppliedCoupon(null);
+
+    void supabase
+      .from('site_settings')
+      .upsert({ id: 'default', config: DEFAULT_SITE_CONFIG }, { onConflict: 'id' });
+    void supabase.from('products').upsert(
+      PRODUCTS.map((p, idx) => ({
+        id: p.id,
+        slug: p.slug,
+        category: p.category,
+        collection: p.collection,
+        sort_order: idx,
+        data: p,
+      })),
+      { onConflict: 'id' }
+    );
     showToast('Store data & customizer reset to defaults');
   };
 
@@ -473,6 +775,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         searchOpen,
         quickViewProduct,
         toast,
+        isAdmin,
+        authReady,
+        signInAdmin,
+        signOutAdmin,
+        refreshPublicData,
         setCartOpen,
         setSearchOpen,
         setQuickViewProduct,
