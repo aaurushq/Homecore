@@ -11,12 +11,81 @@ import {
 } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
 import type { OrderRecord } from '../types/store';
 
+interface RazorpaySuccessResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+  notes?: Record<string, string>;
+  theme?: { color: string };
+  handler: (res: RazorpaySuccessResponse) => void;
+  modal?: { ondismiss?: () => void };
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => {
+      open: () => void;
+      on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+    };
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export const CheckoutPage: React.FC = () => {
-  const { products, cart, subtotal, discount, shippingFee, total, placeOrder } = useStore();
+  const {
+    siteConfig,
+    products,
+    cart,
+    subtotal,
+    discount,
+    shippingFee,
+    total,
+    appliedCoupon,
+    placeOrder,
+    recordVerifiedOrder,
+    showToast,
+  } = useStore();
   const [placedOrder, setPlacedOrder] = useState<OrderRecord | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState('UPI (GPay / PhonePe / Paytm)');
+  const [paymentMethod, setPaymentMethod] = useState('Razorpay Online (UPI / Card / NetBanking)');
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -101,11 +170,115 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const order = placeOrder(form, paymentMethod);
-    setPlacedOrder(order);
-    window.scrollTo(0, 0);
+    setPayError(null);
+
+    if (paymentMethod.includes('COD')) {
+      const order = placeOrder(form, paymentMethod);
+      setPlacedOrder(order);
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    setPaying(true);
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        throw new Error('Could not load Razorpay Checkout SDK. Check your internet connection.');
+      }
+
+      const fnHeaders = {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        'Content-Type': 'application/json',
+      };
+
+      const createRes = await fetch(`${SUPABASE_URL}/functions/v1/create-razorpay-order`, {
+        method: 'POST',
+        headers: fnHeaders,
+        body: JSON.stringify({
+          items: cart,
+          couponCode: appliedCoupon,
+          customer: form,
+        }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok || !createData?.orderId || !createData?.keyId) {
+        throw new Error(createData?.error || 'Could not initiate Razorpay order.');
+      }
+
+      const rzp = new window.Razorpay({
+        key: createData.keyId,
+        amount: createData.amount,
+        currency: createData.currency || 'INR',
+        name: siteConfig.brand.name,
+        description: `${siteConfig.brand.legalName} — Cookware Order`,
+        order_id: createData.orderId,
+        prefill: {
+          name: form.fullName,
+          email: form.email,
+          contact: form.phone,
+        },
+        notes: {
+          city: form.city,
+          pincode: form.pincode,
+        },
+        theme: {
+          color: siteConfig.colors.primary || '#171717',
+        },
+        handler: async (rzpResp) => {
+          try {
+            setPaying(true);
+            const verifyRes = await fetch(`${SUPABASE_URL}/functions/v1/verify-razorpay-payment`, {
+              method: 'POST',
+              headers: fnHeaders,
+              body: JSON.stringify({
+                ...rzpResp,
+                customer: form,
+                items: createData.serverPricing.items,
+                pricing: createData.serverPricing,
+                paymentLabel: paymentMethod,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData?.ok || !verifyData?.order) {
+              throw new Error(verifyData?.error || 'Payment verification failed.');
+            }
+            recordVerifiedOrder(verifyData.order as OrderRecord);
+            setPlacedOrder(verifyData.order as OrderRecord);
+            showToast('Payment verified & order confirmed!');
+            window.scrollTo(0, 0);
+          } catch (verErr) {
+            const msg =
+              verErr instanceof Error ? verErr.message : 'Payment verification failed.';
+            setPayError(msg);
+            showToast(msg);
+          } finally {
+            setPaying(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setPaying(false);
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (failResp) => {
+        setPaying(false);
+        const desc = failResp?.error?.description || 'Payment failed or was declined.';
+        setPayError(desc);
+        showToast(desc);
+      });
+
+      rzp.open();
+    } catch (err) {
+      setPaying(false);
+      const msg = err instanceof Error ? err.message : 'Unable to start Razorpay checkout.';
+      setPayError(msg);
+      showToast(msg);
+    }
   };
 
   return (
@@ -224,13 +397,13 @@ export const CheckoutPage: React.FC = () => {
             <div className="space-y-2.5">
               {[
                 {
-                  label: 'UPI (GPay / PhonePe / Paytm)',
-                  sub: 'Instant confirmation · Extra peace of mind',
+                  label: 'Razorpay Online (UPI / Card / NetBanking)',
+                  sub: 'GPay, PhonePe, Paytm, Visa/Mastercard/RuPay, NetBanking & Wallets',
                   icon: Smartphone,
                 },
                 {
-                  label: 'Credit / Debit Card (Visa, Mastercard, RuPay)',
-                  sub: 'No-cost EMI options available above ₹3,000',
+                  label: 'Razorpay No-Cost EMI / Cards',
+                  sub: 'Credit & Debit Card EMI options available via Razorpay Checkout',
                   icon: CreditCard,
                 },
                 {
@@ -313,11 +486,22 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
+          {payError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-[#E11D48] font-semibold">
+              {payError}
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full py-4 rounded-xl bg-[#141414] hover:bg-[#B87333] text-white text-xs font-bold uppercase tracking-wider transition"
+            disabled={paying}
+            className="w-full py-4 rounded-xl bg-[#141414] hover:bg-[#B87333] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition"
           >
-            Place Order — {formatINR(total)}
+            {paying
+              ? 'Opening Razorpay Checkout...'
+              : paymentMethod.includes('COD')
+              ? `Place COD Order — ${formatINR(total)}`
+              : `Pay ${formatINR(total)} via Razorpay`}
           </button>
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-[#5C5B57]">

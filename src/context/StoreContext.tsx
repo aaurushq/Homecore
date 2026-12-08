@@ -48,6 +48,7 @@ interface StoreContextValue {
   applyCoupon: (code: string) => { ok: boolean; message: string };
   removeCoupon: () => void;
   placeOrder: (customer: OrderRecord['customer'], paymentMethod: string) => OrderRecord;
+  recordVerifiedOrder: (order: OrderRecord) => void;
   addReview: (productId: string, review: Omit<ProductReview, 'id' | 'date' | 'verified'>) => void;
   showToast: (msg: string) => void;
   addProduct: (product: Product) => void;
@@ -573,6 +574,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return newOrder;
   };
 
+  const recordVerifiedOrder = (order: OrderRecord) => {
+    setOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
+    clearCart();
+  };
+
   const addReview = (
     productId: string,
     review: Omit<ProductReview, 'id' | 'date' | 'verified'>
@@ -916,6 +922,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         applyCoupon,
         removeCoupon,
         placeOrder,
+        recordVerifiedOrder,
         addReview,
         showToast,
         addProduct,
