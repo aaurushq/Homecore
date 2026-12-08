@@ -30,9 +30,13 @@ interface StoreContextValue {
   toast: string | null;
   isAdmin: boolean;
   authReady: boolean;
+  cloudStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  cloudError: string | null;
+  cloudLastSyncAt: string | null;
   signInAdmin: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   signOutAdmin: () => Promise<void>;
   refreshPublicData: () => Promise<void>;
+  syncAllToCloud: () => Promise<void>;
   setCartOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
   setQuickViewProduct: (product: Product | null) => void;
@@ -123,12 +127,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toast, setToast] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudLastSyncAt, setCloudLastSyncAt] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3200);
+  }, []);
+
+  const markCloudResult = useCallback((error?: { message: string } | null) => {
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error.message);
+    } else {
+      setCloudStatus('synced');
+      setCloudError(null);
+      setCloudLastSyncAt(
+        new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    }
   }, []);
 
   const refreshPublicData = useCallback(async () => {
@@ -146,15 +170,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         .order('created_at', { ascending: false }),
     ]);
 
+    const firstErr = cfgRes.error || prodRes.error || coupRes.error || revRes.error;
+    if (firstErr) {
+      markCloudResult(firstErr);
+      return;
+    }
+
+    const dbInitialized = Boolean(cfgRes.data?.config);
+
     if (cfgRes.data?.config) {
       setSiteConfig(mergeSiteConfig(cfgRes.data.config as Partial<SiteConfig>));
     }
 
-    if (prodRes.data && prodRes.data.length > 0) {
+    if (prodRes.data && (prodRes.data.length > 0 || dbInitialized)) {
       setProducts(prodRes.data.map((row) => row.data as Product));
     }
 
-    if (coupRes.data && coupRes.data.length > 0) {
+    if (coupRes.data && (coupRes.data.length > 0 || dbInitialized)) {
       setCoupons(
         coupRes.data.map((c) => ({
           code: String(c.code),
@@ -185,7 +217,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       setCustomReviews(grouped);
     }
-  }, []);
+
+    markCloudResult(null);
+  }, [markCloudResult]);
 
   const refreshAdminData = useCallback(async () => {
     const [ordRes, inqRes] = await Promise.all([
@@ -261,11 +295,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const onFocus = () => {
       void refreshPublicData();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshPublicData();
+      }
+    };
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshPublicData();
+      }
+    }, 25000);
+
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       authSub.subscription.unsubscribe();
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(pollTimer);
     };
   }, [refreshPublicData, refreshAdminData]);
 
@@ -567,6 +615,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Admin cloud-synced mutations
   const addProduct = (product: Product) => {
     setProducts((prev) => [product, ...prev]);
+    setCloudStatus('syncing');
     void supabase
       .from('products')
       .upsert(
@@ -581,12 +630,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         { onConflict: 'id' }
       )
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(error ? `Cloud save error: ${error.message}` : `Added "${product.shortName}" live`);
       });
   };
 
   const updateProduct = (product: Product) => {
     setProducts((prev) => prev.map((p) => (p.id === product.id ? product : p)));
+    setCloudStatus('syncing');
     void supabase
       .from('products')
       .upsert(
@@ -601,6 +652,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         { onConflict: 'id' }
       )
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(error ? `Cloud save error: ${error.message}` : `Updated "${product.shortName}" live`);
       });
   };
@@ -608,22 +660,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteProduct = (productId: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     setCart((prev) => prev.filter((item) => item.productId !== productId));
+    setCloudStatus('syncing');
     void supabase
       .from('products')
       .delete()
       .eq('id', productId)
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(error ? `Cloud delete error: ${error.message}` : 'Product deleted live');
       });
   };
 
   const updateOrderStatus = (orderId: string, status: OrderRecord['status']) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    setCloudStatus('syncing');
     void supabase
       .from('orders')
       .update({ status })
       .eq('id', orderId)
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(
           error ? `Cloud update error: ${error.message}` : `Order ${orderId} marked as ${status}`
         );
@@ -632,6 +688,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addCoupon = (coupon: CouponRule) => {
     setCoupons((prev) => [coupon, ...prev.filter((c) => c.code !== coupon.code)]);
+    setCloudStatus('syncing');
     void supabase
       .from('coupons')
       .upsert(
@@ -646,6 +703,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         { onConflict: 'code' }
       )
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(error ? `Cloud save error: ${error.message}` : `Coupon ${coupon.code} live`);
       });
   };
@@ -654,17 +712,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const current = coupons.find((c) => c.code === code);
     const nextActive = current ? !current.active : true;
     setCoupons((prev) => prev.map((c) => (c.code === code ? { ...c, active: nextActive } : c)));
-    void supabase.from('coupons').update({ active: nextActive }).eq('code', code);
+    setCloudStatus('syncing');
+    void supabase
+      .from('coupons')
+      .update({ active: nextActive })
+      .eq('code', code)
+      .then(({ error }) => markCloudResult(error));
   };
 
   const deleteCoupon = (code: string) => {
     setCoupons((prev) => prev.filter((c) => c.code !== code));
     if (appliedCoupon === code) setAppliedCoupon(null);
+    setCloudStatus('syncing');
     void supabase
       .from('coupons')
       .delete()
       .eq('code', code)
       .then(({ error }) => {
+        markCloudResult(error);
         showToast(error ? `Cloud delete error: ${error.message}` : `Deleted coupon ${code}`);
       });
   };
@@ -711,6 +776,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateSiteConfig = (next: SiteConfig, silent = false) => {
     setSiteConfig(next);
+    setCloudStatus('syncing');
     void supabase
       .from('site_settings')
       .upsert(
@@ -718,12 +784,67 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         { onConflict: 'id' }
       )
       .then(({ error }) => {
+        markCloudResult(error);
         if (error) {
           showToast(`Cloud save error: ${error.message}`);
         } else if (!silent) {
           showToast('Website customizations published live to all devices!');
         }
       });
+  };
+
+  const syncAllToCloud = async () => {
+    setCloudStatus('syncing');
+    const ops = [
+      supabase
+        .from('site_settings')
+        .upsert(
+          { id: 'default', config: siteConfig, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        ),
+    ];
+
+    if (products.length > 0) {
+      ops.push(
+        supabase.from('products').upsert(
+          products.map((p, idx) => ({
+            id: p.id,
+            slug: p.slug,
+            category: p.category,
+            collection: p.collection,
+            sort_order: idx,
+            data: p,
+            updated_at: new Date().toISOString(),
+          })),
+          { onConflict: 'id' }
+        )
+      );
+    }
+
+    if (coupons.length > 0) {
+      ops.push(
+        supabase.from('coupons').upsert(
+          coupons.map((c) => ({
+            code: c.code,
+            type: c.type,
+            value: c.value,
+            min_order: c.minOrder,
+            label: c.label,
+            active: c.active,
+          })),
+          { onConflict: 'code' }
+        )
+      );
+    }
+
+    const results = await Promise.all(ops);
+    const err = results.find((r) => r.error)?.error || null;
+    markCloudResult(err);
+    if (err) {
+      showToast(`Cloud sync failed: ${err.message}`);
+    } else {
+      showToast(`Synced ${products.length} products & site settings to cloud!`);
+    }
   };
 
   const resetSiteConfig = () => {
@@ -777,9 +898,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         toast,
         isAdmin,
         authReady,
+        cloudStatus,
+        cloudError,
+        cloudLastSyncAt,
         signInAdmin,
         signOutAdmin,
         refreshPublicData,
+        syncAllToCloud,
         setCartOpen,
         setSearchOpen,
         setQuickViewProduct,

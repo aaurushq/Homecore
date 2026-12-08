@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  Cloud,
   ExternalLink,
   IndianRupee,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Package,
   Paintbrush,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Settings,
@@ -65,8 +67,12 @@ export const AdminPage: React.FC = () => {
     inquiries,
     isAdmin,
     authReady,
+    cloudStatus,
+    cloudError,
+    cloudLastSyncAt,
     signInAdmin,
     signOutAdmin,
+    syncAllToCloud,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -532,7 +538,37 @@ export const AdminPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              title={cloudError || 'Connected to Supabase Cloud'}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border ${
+                cloudStatus === 'error'
+                  ? 'bg-rose-50 text-[#E11D48] border-rose-200'
+                  : cloudStatus === 'syncing'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>
+                {cloudStatus === 'error'
+                  ? `Cloud Error: ${cloudError}`
+                  : cloudStatus === 'syncing'
+                  ? 'Syncing...'
+                  : cloudLastSyncAt
+                  ? `Cloud Synced · ${cloudLastSyncAt}`
+                  : 'Cloud Connected'}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void syncAllToCloud()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold transition"
+              title="Push current laptop products, coupons & customizer settings to Supabase Cloud"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${cloudStatus === 'syncing' ? 'animate-spin' : ''}`} />
+              <span>Sync to Cloud</span>
+            </button>
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-neutral-300 text-xs font-semibold hover:bg-neutral-100 transition"
@@ -1115,8 +1151,8 @@ export const AdminPage: React.FC = () => {
               <div>
                 <h2 className="font-bold text-lg">Store Configuration</h2>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  All changes made in this admin panel persist in browser storage and update the
-                  live storefront immediately.
+                  All changes made in this admin panel sync live to the Supabase Cloud Database and
+                  update across all phones and browsers automatically.
                 </p>
               </div>
 

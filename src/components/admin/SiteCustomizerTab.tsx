@@ -94,30 +94,45 @@ const ColorField: React.FC<{
 
 export const SiteCustomizerTab: React.FC = () => {
   const { siteConfig, updateSiteConfig, resetSiteConfig, showToast } = useStore();
-  const [draft, setDraft] = useState<SiteConfig>(siteConfig);
+  const [draft, setDraftState] = useState<SiteConfig>(siteConfig);
   const [subTab, setSubTab] = useState<SubTab>('brand');
   const [autoSync, setAutoSync] = useState(true);
+  const isDirtyRef = React.useRef(false);
+
+  const setDraft = React.useCallback((next: SiteConfig) => {
+    isDirtyRef.current = true;
+    setDraftState(next);
+  }, []);
 
   React.useEffect(() => {
-    if (!autoSync) return;
+    if (!isDirtyRef.current) {
+      setDraftState(siteConfig);
+    }
+  }, [siteConfig]);
+
+  React.useEffect(() => {
+    if (!autoSync || !isDirtyRef.current) return;
     const t = window.setTimeout(() => {
       updateSiteConfig(draft, true);
-    }, 350);
+      isDirtyRef.current = false;
+    }, 450);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, autoSync]);
 
   const handleSave = () => {
+    isDirtyRef.current = false;
     updateSiteConfig(draft);
   };
 
   const handleReset = () => {
+    isDirtyRef.current = false;
     resetSiteConfig();
     // Read reset config on next render via timeout or directly reload from catalog default
     window.setTimeout(() => {
       try {
         const raw = localStorage.getItem('hc_site_config');
-        if (raw) setDraft(JSON.parse(raw) as SiteConfig);
+        if (raw) setDraftState(JSON.parse(raw) as SiteConfig);
       } catch {
         // ignore
       }
