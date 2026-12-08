@@ -83,10 +83,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-neutral-500 font-medium truncate">
               {siteConfig.brand.name}
             </span>
-            <span className="inline-flex items-center gap-0.5 sm:gap-1 font-semibold shrink-0">
-              <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-              {product.rating.toFixed(1)}
-            </span>
+            {product.reviewCount > 0 && (
+              <span className="inline-flex items-center gap-0.5 sm:gap-1 font-semibold shrink-0">
+                <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                {product.rating.toFixed(1)}
+              </span>
+            )}
           </div>
 
           <Link

@@ -29,9 +29,10 @@ const LID_OPTIONS = [
 ];
 
 export const HomePage: React.FC = () => {
-  const { addToCart, products, siteConfig } = useStore();
+  const { addToCart, products, siteConfig, customReviews } = useStore();
   const navigate = useNavigate();
   const { sections, colors, hero, brand } = siteConfig;
+  const featuredReviews = customReviews['hc-honeycomb-frypan'] || [];
 
   const [heroIdx, setHeroIdx] = useState(0);
   const [comparePct, setComparePct] = useState(50);
@@ -367,15 +368,23 @@ export const HomePage: React.FC = () => {
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold">Triply Honey Comb Fry Pan</h2>
 
-              <div className="flex items-center gap-3">
-                <div className="flex gap-0.5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#F59E0B] text-[#F59E0B]" />
-                  ))}
+              {featuredReviews.length > 0 && (
+                <div className="flex items-center gap-3">
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-[#F59E0B] text-[#F59E0B]" />
+                    ))}
+                  </div>
+                  <span className="text-sm font-bold">
+                    {(
+                      featuredReviews.reduce((a, r) => a + r.rating, 0) / featuredReviews.length
+                    ).toFixed(1)}
+                  </span>
+                  <span className="text-xs text-neutral-500">
+                    {featuredReviews.length} review{featuredReviews.length === 1 ? '' : 's'}
+                  </span>
                 </div>
-                <span className="text-sm font-bold">4.58</span>
-                <span className="text-xs text-neutral-500">172 total reviews</span>
-              </div>
+              )}
 
               <div className="flex items-baseline gap-3">
                 <span

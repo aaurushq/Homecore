@@ -70,13 +70,17 @@ export const QuickViewModal: React.FC = () => {
         {/* Right Details */}
         <div className="p-6 sm:p-8 flex flex-col justify-between gap-5">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#B87333]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-500">
               <span>{quickViewProduct.material}</span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 text-[#141414]">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                {quickViewProduct.rating} ({quickViewProduct.reviewCount})
-              </span>
+              {quickViewProduct.reviewCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1 text-[#171717]">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    {quickViewProduct.rating} ({quickViewProduct.reviewCount})
+                  </span>
+                </>
+              )}
             </div>
 
             <h3 className="text-xl font-extrabold leading-snug">{quickViewProduct.name}</h3>

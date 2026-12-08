@@ -65,94 +65,8 @@ const DEFAULT_COUPONS: CouponRule[] = Object.values(COUPONS).map((c) => ({
   active: true,
 }));
 
-const SAMPLE_ORDERS: OrderRecord[] = [
-  {
-    id: 'HC-2026-8419',
-    createdAt: '03 Dec 2026, 04:15 PM',
-    status: 'Out for Delivery',
-    estimatedDelivery: 'Arriving Today by 8:00 PM',
-    items: [
-      {
-        productId: 'hc-honeycomb-kadai',
-        name: 'Triply Honey Comb Kadai | Free Lid | Induction Compatible',
-        variantLabel: '24 cm (3.0 L)',
-        price: 2999,
-        quantity: 1,
-        image: '/images/prod-honeycomb-kadai.webp',
-      },
-    ],
-    subtotal: 2999,
-    discount: 450,
-    shipping: 0,
-    total: 2549,
-    couponCode: 'HOMECORE15',
-    paymentMethod: 'UPI (GPay / PhonePe)',
-    customer: {
-      fullName: 'Aarav Sharma',
-      email: 'aarav.sharma@example.in',
-      phone: '+91 98765 43210',
-      address: 'B-402, Emerald Residency, Vesu',
-      city: 'Surat',
-      state: 'Gujarat',
-      pincode: '395007',
-    },
-  },
-  {
-    id: 'HC-2026-8304',
-    createdAt: '01 Dec 2026, 11:20 AM',
-    status: 'Delivered',
-    estimatedDelivery: 'Delivered on 04 Dec 2026',
-    items: [
-      {
-        productId: 'hc-combo-5pc',
-        name: 'Honey Comb Triply Kadai + Fry Pan + Tasra Set with Lid (5 Pcs Set)',
-        variantLabel: '5-Piece Master Set',
-        price: 6499,
-        quantity: 1,
-        image: '/images/prod-combo-set.webp',
-      },
-    ],
-    subtotal: 6499,
-    discount: 500,
-    shipping: 0,
-    total: 5999,
-    couponCode: 'SAVE500',
-    paymentMethod: 'Credit / Debit Card',
-    customer: {
-      fullName: 'Sneha Kulkarni',
-      email: 'sneha.k@example.in',
-      phone: '+91 98220 55110',
-      address: 'Flat 12, Lotus Heights, Indiranagar',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560038',
-    },
-  },
-];
-
-const SAMPLE_INQUIRIES: InquiryRecord[] = [
-  {
-    id: 'INQ-4012',
-    type: 'Corporate Gifting',
-    name: 'Ritesh Desai (Apex Fintech)',
-    email: 'procurement@apexfintech.in',
-    phone: '+91 98251 77880',
-    message: 'Need 45 units of 3-Pc Honey Comb Combo with laser logo for Diwali client gifting.',
-    status: 'Open',
-    createdAt: '06 Dec 2026, 02:10 PM',
-  },
-  {
-    id: 'INQ-3985',
-    type: 'Warranty',
-    name: 'Meera Nair',
-    email: 'meera.nair@example.in',
-    phone: '+91 94470 11223',
-    orderId: 'HC-2026-8112',
-    message: 'Requesting replacement gasket for Super Cuker 5L cooker.',
-    status: 'Resolved',
-    createdAt: '04 Dec 2026, 10:05 AM',
-  },
-];
+const LEGACY_DEMO_ORDER_IDS = new Set(['HC-2026-8419', 'HC-2026-8304']);
+const LEGACY_DEMO_INQUIRY_IDS = new Set(['INQ-4012', 'INQ-3985']);
 
 function safeLoad<T>(key: string, fallback: T): T {
   try {
@@ -183,11 +97,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [products, setProducts] = useState<Product[]>(() => safeLoad('hc_products', PRODUCTS));
   const [coupons, setCoupons] = useState<CouponRule[]>(() => safeLoad('hc_coupons', DEFAULT_COUPONS));
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() =>
-    safeLoad('hc_inquiries', SAMPLE_INQUIRIES)
+    safeLoad<InquiryRecord[]>('hc_inquiries', []).filter(
+      (i) => !LEGACY_DEMO_INQUIRY_IDS.has(i.id)
+    )
   );
   const [cart, setCart] = useState<CartItem[]>(() => safeLoad('hc_cart', []));
   const [wishlist, setWishlist] = useState<string[]>(() => safeLoad('hc_wishlist', []));
-  const [orders, setOrders] = useState<OrderRecord[]>(() => safeLoad('hc_orders', SAMPLE_ORDERS));
+  const [orders, setOrders] = useState<OrderRecord[]>(() =>
+    safeLoad<OrderRecord[]>('hc_orders', []).filter((o) => !LEGACY_DEMO_ORDER_IDS.has(o.id))
+  );
   const [customReviews, setCustomReviews] = useState<Record<string, ProductReview[]>>(() =>
     safeLoad('hc_reviews', {})
   );
@@ -529,8 +447,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const resetStoreData = () => {
     setProducts(PRODUCTS);
     setCoupons(DEFAULT_COUPONS);
-    setOrders(SAMPLE_ORDERS);
-    setInquiries(SAMPLE_INQUIRIES);
+    setOrders([]);
+    setInquiries([]);
     setSiteConfig(DEFAULT_SITE_CONFIG);
     setCart([]);
     setAppliedCoupon(null);

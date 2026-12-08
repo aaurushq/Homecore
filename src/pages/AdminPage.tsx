@@ -551,32 +551,38 @@ export const AdminPage: React.FC = () => {
                     </button>
                   </div>
                   <div className="space-y-3">
-                    {orders.slice(0, 4).map((o) => (
-                      <div
-                        key={o.id}
-                        className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 flex flex-wrap items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-bold">{o.id}</p>
-                          <p className="text-xs text-neutral-500">
-                            {o.customer.fullName} · {o.customer.city} · {formatINR(o.total)}
-                          </p>
-                        </div>
-                        <select
-                          value={o.status}
-                          onChange={(e) =>
-                            updateOrderStatus(o.id, e.target.value as OrderRecord['status'])
-                          }
-                          className="text-xs font-semibold bg-white border border-neutral-300 rounded-full px-3 py-1.5"
+                    {orders.length === 0 ? (
+                      <p className="text-xs text-neutral-500 py-6 text-center">
+                        No orders placed yet. Real customer orders will appear here.
+                      </p>
+                    ) : (
+                      orders.slice(0, 4).map((o) => (
+                        <div
+                          key={o.id}
+                          className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 flex flex-wrap items-center justify-between gap-3"
                         >
-                          {ORDER_STATUSES.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
+                          <div>
+                            <p className="text-sm font-bold">{o.id}</p>
+                            <p className="text-xs text-neutral-500">
+                              {o.customer.fullName} · {o.customer.city} · {formatINR(o.total)}
+                            </p>
+                          </div>
+                          <select
+                            value={o.status}
+                            onChange={(e) =>
+                              updateOrderStatus(o.id, e.target.value as OrderRecord['status'])
+                            }
+                            className="text-xs font-semibold bg-white border border-neutral-300 rounded-full px-3 py-1.5"
+                          >
+                            {ORDER_STATUSES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -592,27 +598,33 @@ export const AdminPage: React.FC = () => {
                     </button>
                   </div>
                   <div className="space-y-3">
-                    {inquiries.slice(0, 3).map((inq) => (
-                      <div
-                        key={inq.id}
-                        className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold">{inq.type}</span>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              inq.status === 'Open'
-                                ? 'bg-[#FFF1F2] text-[#E11D48]'
-                                : 'bg-emerald-50 text-emerald-700'
-                            }`}
-                          >
-                            {inq.status}
-                          </span>
+                    {inquiries.length === 0 ? (
+                      <p className="text-xs text-neutral-500 py-6 text-center">
+                        No support or gifting inquiries yet.
+                      </p>
+                    ) : (
+                      inquiries.slice(0, 3).map((inq) => (
+                        <div
+                          key={inq.id}
+                          className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/70 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold">{inq.type}</span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                inq.status === 'Open'
+                                  ? 'bg-[#FFF1F2] text-[#E11D48]'
+                                  : 'bg-emerald-50 text-emerald-700'
+                              }`}
+                            >
+                              {inq.status}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold">{inq.name}</p>
+                          <p className="text-xs text-neutral-500 line-clamp-2">{inq.message}</p>
                         </div>
-                        <p className="text-xs font-semibold">{inq.name}</p>
-                        <p className="text-xs text-neutral-500 line-clamp-2">{inq.message}</p>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -734,7 +746,12 @@ export const AdminPage: React.FC = () => {
               </div>
 
               <div className="space-y-4">
-                {filteredOrders.map((o) => (
+                {filteredOrders.length === 0 ? (
+                  <p className="text-sm text-neutral-500 py-8 text-center">
+                    No orders found. Completed checkouts will appear here automatically.
+                  </p>
+                ) : (
+                  filteredOrders.map((o) => (
                   <div
                     key={o.id}
                     className="p-5 rounded-2xl border border-neutral-200 bg-[#FAFAFA] space-y-4"
@@ -793,7 +810,8 @@ export const AdminPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                ))}
+                ))
+                )}
               </div>
             </div>
           )}
@@ -913,7 +931,12 @@ export const AdminPage: React.FC = () => {
                   Warranty, Contact &amp; Corporate Gifting Tickets ({inquiries.length})
                 </h2>
                 <div className="space-y-3">
-                  {inquiries.map((inq) => (
+                  {inquiries.length === 0 ? (
+                    <p className="text-xs text-neutral-500 py-6 text-center">
+                      No tickets or corporate gifting inquiries yet.
+                    </p>
+                  ) : (
+                    inquiries.map((inq) => (
                     <div
                       key={inq.id}
                       className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -944,13 +967,19 @@ export const AdminPage: React.FC = () => {
                         <span>{inq.status === 'Open' ? 'Mark Resolved' : 'Resolved'}</span>
                       </button>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
                 <h2 className="font-bold text-base">Customer Directory ({customers.length})</h2>
-                <div className="overflow-x-auto">
+                {customers.length === 0 ? (
+                  <p className="text-xs text-neutral-500 py-4 text-center">
+                    Customer details will appear here once orders are placed.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-neutral-200 text-left text-neutral-500">
@@ -978,6 +1007,7 @@ export const AdminPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                )}
               </div>
             </div>
           )}
@@ -1014,9 +1044,9 @@ export const AdminPage: React.FC = () => {
 
               <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-4">
                 <div>
-                  <p className="font-bold text-sm">Reset Demo Storefront Data</p>
+                  <p className="font-bold text-sm">Reset Storefront Data</p>
                   <p className="text-xs text-neutral-500">
-                    Restore default Homecores products, sample orders, coupons, and tickets.
+                    Restore default product catalog, coupons, and website layout settings.
                   </p>
                 </div>
                 <button

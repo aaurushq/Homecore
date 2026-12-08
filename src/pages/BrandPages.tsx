@@ -295,7 +295,7 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
                 type="text"
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
-                placeholder="Order ID (optional, e.g. HC-2026-8419)"
+                placeholder="Order ID (optional)"
                 className="px-4 py-3 rounded-xl border border-black/15 text-sm"
               />
             </div>

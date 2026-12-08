@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, PackageCheck, Search, Truck } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
@@ -9,7 +9,7 @@ const STAGES = ['Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered
 export const TrackOrderPage: React.FC = () => {
   const { orders } = useStore();
   const [params] = useSearchParams();
-  const initialId = params.get('id') || orders[0]?.id || 'HC-2026-8419';
+  const initialId = params.get('id') || orders[0]?.id || '';
   const [queryId, setQueryId] = useState(initialId);
 
   const matched = orders.find((o) => o.id.toLowerCase() === queryId.trim().toLowerCase());
@@ -18,52 +18,71 @@ export const TrackOrderPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="text-center space-y-2">
-        <p className="text-xs font-bold uppercase tracking-widest text-[#B87333]">
+        <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
           Live Fulfillment Status
         </p>
-        <h1 className="text-3xl sm:text-4xl font-extrabold">Track Your Homecores Order</h1>
-        <p className="text-sm text-[#5C5B57]">
-          Enter your Order ID (sample active order: <strong>HC-2026-8419</strong>)
+        <h1 className="text-3xl sm:text-4xl font-bold">Track Your Order</h1>
+        <p className="text-sm text-neutral-500">
+          Enter the Order ID provided on your checkout confirmation screen.
         </p>
       </div>
 
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="bg-white rounded-2xl border border-black/10 p-3 flex gap-2 max-w-xl mx-auto"
+        className="bg-white rounded-full border border-neutral-300 p-2 pl-5 flex gap-2 max-w-xl mx-auto"
       >
-        <Search className="w-5 h-5 text-[#B87333] ml-2 self-center" />
+        <Search className="w-5 h-5 text-neutral-400 self-center shrink-0" />
         <input
           type="text"
           value={queryId}
           onChange={(e) => setQueryId(e.target.value)}
-          placeholder="Enter Order ID e.g. HC-2026-8419"
-          className="flex-1 text-sm font-semibold focus:outline-none"
+          placeholder="Enter your Order ID"
+          className="flex-1 text-sm font-semibold focus:outline-none min-w-0"
         />
         <button
           type="submit"
-          className="px-5 py-2.5 rounded-xl bg-[#141414] text-white text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 rounded-full bg-[#171717] text-white text-xs font-semibold"
         >
           Track
         </button>
       </form>
 
+      {orders.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span className="text-neutral-500 font-medium">Your recent orders:</span>
+          {orders.slice(0, 4).map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => setQueryId(o.id)}
+              className={`px-3 py-1 rounded-full border font-semibold transition ${
+                queryId === o.id
+                  ? 'bg-[#171717] text-white border-[#171717]'
+                  : 'border-neutral-300 hover:border-[#171717]'
+              }`}
+            >
+              {o.id}
+            </button>
+          ))}
+        </div>
+      )}
+
       {matched ? (
-        <div className="bg-white rounded-3xl border border-black/10 p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-black/10">
+        <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-neutral-200">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#B87333]">
+              <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                 Order {matched.id}
               </p>
-              <h2 className="text-xl font-extrabold mt-0.5 flex items-center gap-2">
-                <Truck className="w-5 h-5 text-[#B87333]" />
+              <h2 className="text-xl font-bold mt-0.5 flex items-center gap-2">
+                <Truck className="w-5 h-5 text-[#171717]" />
                 {matched.status} — {matched.estimatedDelivery}
               </h2>
-              <p className="text-xs text-[#5C5B57] mt-1">Placed on {matched.createdAt}</p>
+              <p className="text-xs text-neutral-500 mt-1">Placed on {matched.createdAt}</p>
             </div>
-            <div className="text-sm font-extrabold">{formatINR(matched.total)}</div>
+            <div className="text-base font-bold text-[#E11D48]">{formatINR(matched.total)}</div>
           </div>
 
-          {/* Progress Steps */}
           <div className="grid grid-cols-5 gap-2">
             {STAGES.map((st, idx) => {
               const reached = idx <= stageIdx;
@@ -71,12 +90,12 @@ export const TrackOrderPage: React.FC = () => {
                 <div key={st} className="text-center space-y-2">
                   <div
                     className={`h-2 rounded-full ${
-                      reached ? 'bg-[#B87333]' : 'bg-black/10'
+                      reached ? 'bg-[#171717]' : 'bg-neutral-200'
                     }`}
                   />
-                  <div className="flex items-center justify-center gap-1 text-[11px] font-bold">
-                    {reached && <CheckCircle2 className="w-3.5 h-3.5 text-[#B87333]" />}
-                    <span className={reached ? 'text-[#141414]' : 'text-[#5C5B57]'}>{st}</span>
+                  <div className="flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold">
+                    {reached && <CheckCircle2 className="w-3.5 h-3.5 text-[#171717] hidden sm:inline" />}
+                    <span className={reached ? 'text-[#171717]' : 'text-neutral-400'}>{st}</span>
                   </div>
                 </div>
               );
@@ -87,7 +106,7 @@ export const TrackOrderPage: React.FC = () => {
             {matched.items.map((item) => (
               <div
                 key={item.productId + item.variantLabel}
-                className="flex items-center gap-3 p-3 rounded-2xl bg-[#FAF9F6]"
+                className="flex items-center gap-3 p-3 rounded-2xl bg-[#FAFAFA]"
               >
                 <img
                   src={item.image}
@@ -96,7 +115,7 @@ export const TrackOrderPage: React.FC = () => {
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold truncate">{item.name}</p>
-                  <p className="text-xs text-[#5C5B57]">
+                  <p className="text-xs text-neutral-500">
                     {item.variantLabel} × {item.quantity}
                   </p>
                 </div>
@@ -106,19 +125,18 @@ export const TrackOrderPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-black/10 p-10 text-center space-y-2">
-          <PackageCheck className="w-8 h-8 text-[#B87333] mx-auto" />
-          <p className="font-bold">No order found with ID "{queryId}"</p>
-          <p className="text-xs text-[#5C5B57]">
-            Try checking the Order ID from your confirmation screen or use{' '}
-            <button
-              type="button"
-              onClick={() => setQueryId('HC-2026-8419')}
-              className="underline font-bold text-[#141414]"
-            >
-              HC-2026-8419
-            </button>
-            .
+        <div className="bg-white rounded-3xl border border-neutral-200 p-10 text-center space-y-3">
+          <PackageCheck className="w-8 h-8 text-neutral-400 mx-auto" />
+          <p className="font-bold">
+            {queryId.trim()
+              ? `No order found with ID "${queryId}"`
+              : 'Enter an Order ID above to check delivery status'}
+          </p>
+          <p className="text-xs text-neutral-500">
+            Haven&apos;t placed an order yet?{' '}
+            <Link to="/shop" className="underline font-semibold text-[#171717]">
+              Browse cookware
+            </Link>
           </p>
         </div>
       )}

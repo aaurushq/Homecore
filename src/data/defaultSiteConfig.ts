@@ -116,7 +116,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     },
     featuredProduct: {
       enabled: true,
-      stockAlert: 'Hurry, only 1 item left in stock!',
+      stockAlert: '',
     },
     collage: {
       enabled: true,
@@ -150,31 +150,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       ctaLink: '/shop',
     },
     testimonials: {
-      enabled: true,
+      enabled: false,
       backgroundImage: '/images/hero-cookware.webp',
-      items: [
-        {
-          id: 't1',
-          name: 'Snehal M., Bhopal',
-          quote:
-            'This Fry Pan from HOMECORES is fantastic. The Triply Honeycomb design is perfect for even cooking. Delivery was prompt, and their customer service is very supportive.',
-          rating: 5,
-        },
-        {
-          id: 't2',
-          name: 'Tina J., Nagpur',
-          quote:
-            'I love my HOMECORES Tea Pan! The Triply Honeycomb design ensures even heating every time. Delivery was fast, and their customer service is outstanding. Perfect for making tea.',
-          rating: 5,
-        },
-        {
-          id: 't3',
-          name: 'Neha S., Hyderabad',
-          quote:
-            "HOMECORES's Fry Pan is a must-have in the kitchen. The Triply Honeycomb design is perfect for healthy cooking. Delivery was fast, and their support team is very helpful.",
-          rating: 5,
-        },
-      ],
+      items: [],
     },
     legacyStory: {
       enabled: true,

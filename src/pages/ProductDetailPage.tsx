@@ -128,15 +128,23 @@ export const ProductDetailPage: React.FC = () => {
             </h1>
             <p className="text-sm text-[#5C5B57] mt-1.5">{product.subtitle}</p>
 
-            <div className="mt-3 flex items-center gap-2">
-              <div className="flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                ))}
+            {allReviews.length > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <div className="flex gap-0.5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <span className="text-sm font-bold">
+                  {(
+                    allReviews.reduce((acc, r) => acc + r.rating, 0) / allReviews.length
+                  ).toFixed(1)}
+                </span>
+                <span className="text-xs text-[#5C5B57]">
+                  ({allReviews.length} verified review{allReviews.length === 1 ? '' : 's'})
+                </span>
               </div>
-              <span className="text-sm font-bold">{product.rating}</span>
-              <span className="text-xs text-[#5C5B57]">({allReviews.length + product.reviewCount} verified ratings)</span>
-            </div>
+            )}
           </div>
 
           {/* Pricing */}
@@ -377,24 +385,30 @@ export const ProductDetailPage: React.FC = () => {
       <div className="mt-14 grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 space-y-4">
           <h2 className="text-2xl font-extrabold">Customer Reviews ({allReviews.length})</h2>
-          {allReviews.map((rev) => (
-            <div key={rev.id} className="bg-white rounded-2xl border border-black/10 p-5 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: rev.rating }).map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <span className="text-xs text-[#5C5B57]">{rev.date}</span>
-              </div>
-              <h4 className="font-bold text-sm">{rev.title}</h4>
-              <p className="text-sm text-[#5C5B57]">{rev.comment}</p>
-              <p className="text-xs font-semibold text-[#141414]">
-                {rev.author} · {rev.city}{' '}
-                <span className="text-emerald-700 font-bold ml-1">✓ Verified Buyer</span>
-              </p>
+          {allReviews.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-black/10 p-6 text-sm text-[#5C5B57]">
+              No customer reviews yet. Be the first to review {product.shortName}!
             </div>
-          ))}
+          ) : (
+            allReviews.map((rev) => (
+              <div key={rev.id} className="bg-white rounded-2xl border border-black/10 p-5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: rev.rating }).map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <span className="text-xs text-[#5C5B57]">{rev.date}</span>
+                </div>
+                <h4 className="font-bold text-sm">{rev.title}</h4>
+                <p className="text-sm text-[#5C5B57]">{rev.comment}</p>
+                <p className="text-xs font-semibold text-[#141414]">
+                  {rev.author} · {rev.city}{' '}
+                  <span className="text-emerald-700 font-bold ml-1">✓ Verified Buyer</span>
+                </p>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Write a Review */}
