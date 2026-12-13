@@ -65,7 +65,10 @@ interface StoreContextValue {
   toggleWishlist: (productId: string) => void;
   applyCoupon: (code: string) => { ok: boolean; message: string };
   removeCoupon: () => void;
-  placeOrder: (customer: OrderRecord['customer'], paymentMethod: string) => OrderRecord;
+  placeOrder: (
+    customer: OrderRecord['customer'],
+    paymentMethod: string
+  ) => Promise<{ ok: true; order: OrderRecord } | { ok: false; error: string }>;
   recordVerifiedOrder: (order: OrderRecord) => void;
   addReview: (productId: string, review: Omit<ProductReview, 'id' | 'date' | 'verified'>) => void;
   showToast: (msg: string) => void;
@@ -765,10 +768,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const removeCoupon = () => setAppliedCoupon(null);
 
-  const placeOrder = (
+  const placeOrder = async (
     customer: OrderRecord['customer'],
     paymentMethod: string
-  ): OrderRecord => {
+  ): Promise<{ ok: true; order: OrderRecord } | { ok: false; error: string }> => {
+    if (!user?.id) {
+      return { ok: false, error: 'Please sign in or create an account to place an order.' };
+    }
+
     const orderItems = cart
       .map((item) => {
         const product = products.find((p) => p.id === item.productId);
@@ -788,7 +795,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const newOrder: OrderRecord = {
       id: `HC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      userId: user?.id,
+      userId: user.id,
       createdAt: new Date().toLocaleString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -808,46 +815,42 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       customer,
     };
 
-    setOrders((prev) => [newOrder, ...prev]);
-    if (user) {
-      setCustomerOrders((prev) => [newOrder, ...prev]);
-      void saveCustomerProfile(customer, true);
+    const { error } = await supabase.from('orders').insert({
+      id: newOrder.id,
+      user_id: user.id,
+      created_at_label: newOrder.createdAt,
+      status: newOrder.status,
+      estimated_delivery: newOrder.estimatedDelivery,
+      items: newOrder.items,
+      subtotal: newOrder.subtotal,
+      discount: newOrder.discount,
+      shipping: newOrder.shipping,
+      total: newOrder.total,
+      coupon_code: newOrder.couponCode || null,
+      payment_method: newOrder.paymentMethod,
+      customer: newOrder.customer,
+    });
+
+    if (error) {
+      showToast(`Order error: ${error.message}`);
+      return { ok: false, error: error.message };
     }
+
+    setOrders((prev) => [newOrder, ...prev]);
+    setCustomerOrders((prev) => [newOrder, ...prev]);
+    void saveCustomerProfile(customer, true);
     clearCart();
 
-    void supabase
-      .from('orders')
-      .insert({
-        id: newOrder.id,
-        user_id: user?.id || null,
-        created_at_label: newOrder.createdAt,
-        status: newOrder.status,
-        estimated_delivery: newOrder.estimatedDelivery,
-        items: newOrder.items,
-        subtotal: newOrder.subtotal,
-        discount: newOrder.discount,
-        shipping: newOrder.shipping,
-        total: newOrder.total,
-        coupon_code: newOrder.couponCode || null,
-        payment_method: newOrder.paymentMethod,
-        customer: newOrder.customer,
-      })
-      .then(({ error }) => {
-        if (error) {
-          showToast('Saved locally; cloud sync failed');
-          return;
-        }
-        void fetch(`${SUPABASE_URL}/functions/v1/send-order-email`, {
-          method: 'POST',
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ orderId: newOrder.id, eventType: 'order_confirmed' }),
-        }).catch(() => null);
-      });
+    void fetch(`${SUPABASE_URL}/functions/v1/send-order-email`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ orderId: newOrder.id, eventType: 'order_confirmed' }),
+    }).catch(() => null);
 
-    return newOrder;
+    return { ok: true, order: newOrder };
   };
 
   const recordVerifiedOrder = (order: OrderRecord) => {

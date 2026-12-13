@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
-import { AuthModal } from '../components/AuthModal';
+import { AuthCard } from '../components/AuthCard';
 import { openOrderInvoice } from '../lib/invoicePrint';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
 import type { OrderRecord } from '../types/store';
@@ -82,9 +82,9 @@ export const CheckoutPage: React.FC = () => {
     shippingFee,
     total,
     appliedCoupon,
+    authReady,
     user,
     customerProfile,
-    signInWithGoogle,
     placeOrder,
     recordVerifiedOrder,
     showToast,
@@ -93,7 +93,6 @@ export const CheckoutPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState('Razorpay Online (UPI / Card / NetBanking)');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -207,13 +206,114 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
+  if (!authReady) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-neutral-300 border-t-[#171717] animate-spin" />
+      </div>
+    );
+  }
+
+  const orderItemsSummary = (
+    <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+      {cart.map((item) => {
+        const p = products.find((x) => x.id === item.productId);
+        const v = p?.variants.find((x) => x.id === item.variantId) || p?.variants[0];
+        if (!p || !v) return null;
+        return (
+          <div key={`${item.productId}-${item.variantId}`} className="flex gap-3 items-center">
+            <img
+              src={p.images[0]}
+              alt={p.shortName}
+              className="w-14 h-14 rounded-xl object-cover bg-[#F3F1EC]"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold truncate">{p.shortName}</p>
+              <p className="text-[11px] text-[#5C5B57]">
+                {v.label} × {item.quantity}
+              </p>
+            </div>
+            <div className="text-xs font-extrabold">{formatINR(v.price * item.quantity)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const priceBreakdown = (
+    <div className="space-y-2 text-sm border-t border-black/10 pt-4">
+      <div className="flex justify-between text-[#5C5B57]">
+        <span>Subtotal</span>
+        <span>{formatINR(subtotal)}</span>
+      </div>
+      {discount > 0 && (
+        <div className="flex justify-between text-emerald-700 font-semibold">
+          <span>Coupon Savings</span>
+          <span>-{formatINR(discount)}</span>
+        </div>
+      )}
+      <div className="flex justify-between text-[#5C5B57]">
+        <span>Shipping</span>
+        <span>{shippingFee === 0 ? 'FREE' : formatINR(shippingFee)}</span>
+      </div>
+      <div className="flex justify-between text-lg font-extrabold pt-3 border-t border-black/10">
+        <span>Total Payable</span>
+        <span>{formatINR(total)}</span>
+      </div>
+    </div>
+  );
+
+  if (!user) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold">Sign In to Complete Order</h1>
+            <p className="text-xs sm:text-sm text-[#5C5B57] mt-1">
+              Login with Google or Email is required to place orders and track delivery securely.
+            </p>
+          </div>
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+            <Lock className="w-3.5 h-3.5" /> 256-Bit Encrypted Checkout
+          </span>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7">
+            <AuthCard
+              redirectPath="/checkout"
+              title="Login / Create Account to Order"
+              subtitle="Sign in in 1 click with Google or Email — your bag items stay saved right here."
+            />
+          </div>
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-black/10 p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-extrabold">Your Bag ({cart.length})</h2>
+            {orderItemsSummary}
+            {priceBreakdown}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPayError(null);
 
+    if (!user) {
+      setPayError('Please sign in to place an order.');
+      return;
+    }
+
     if (paymentMethod.includes('COD')) {
-      const order = placeOrder(form, paymentMethod);
-      setPlacedOrder(order);
+      setPaying(true);
+      const res = await placeOrder(form, paymentMethod);
+      setPaying(false);
+      if (!res.ok) {
+        setPayError(res.error);
+        return;
+      }
+      setPlacedOrder(res.order);
       window.scrollTo(0, 0);
       return;
     }
@@ -226,11 +326,14 @@ export const CheckoutPage: React.FC = () => {
       }
 
       const { data: sessionData } = await supabase.auth.getSession();
-      const bearerToken = sessionData.session?.access_token || SUPABASE_PUBLISHABLE_KEY;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error('Session expired. Please sign in again to continue.');
+      }
 
       const fnHeaders = {
         apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${bearerToken}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       };
 
@@ -332,76 +435,25 @@ export const CheckoutPage: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 space-y-6">
-          {/* Customer Account / Quick Google Login Card */}
-          {user ? (
-            <div className="bg-white rounded-3xl border border-emerald-200 bg-emerald-50/40 p-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-emerald-800">
-                    Signed in as {user.fullName}
-                  </p>
-                  <p className="text-xs text-neutral-600">
-                    {user.email} · Order will be saved to My Orders automatically
-                  </p>
-                </div>
+          {/* Signed-in Customer Card */}
+          <div className="bg-white rounded-3xl border border-emerald-200 bg-emerald-50/40 p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <UserCheck className="w-5 h-5" />
               </div>
-              <Link to="/account" className="text-xs font-bold underline text-[#171717]">
-                My Account
-              </Link>
-            </div>
-          ) : (
-            <div className="bg-white rounded-3xl border border-black/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-extrabold text-[#171717]">
-                  Sign in or Continue with Google
+                <p className="text-xs font-bold text-emerald-800">
+                  Signed in as {user.fullName}
                 </p>
-                <p className="text-xs text-[#5C5B57] mt-0.5">
-                  Save your address &amp; track all orders in one place — or simply enter details
-                  below for Guest Checkout.
+                <p className="text-xs text-neutral-600">
+                  {user.email} · Order will be saved to My Orders automatically
                 </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await signInWithGoogle('/checkout');
-                    if (!res.ok && res.message) showToast(res.message);
-                  }}
-                  className="px-4 py-2.5 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold inline-flex items-center gap-2 transition"
-                >
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.225 1.18-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.035 21.175 7.21 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.03 14.03A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.03V6.83H1.02A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.02 5.17l4.01-3.14z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.035 2.825 1.02 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.97-5.22z"
-                    />
-                  </svg>
-                  <span>Google</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(true)}
-                  className="px-4 py-2.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition"
-                >
-                  Login / Sign Up
-                </button>
               </div>
             </div>
-          )}
+            <Link to="/account" className="text-xs font-bold underline text-[#171717]">
+              My Account
+            </Link>
+          </div>
 
           {/* Shipping Details */}
           <div className="bg-white rounded-3xl border border-black/10 p-6 sm:p-7 space-y-4">
@@ -552,50 +604,8 @@ export const CheckoutPage: React.FC = () => {
         {/* Summary */}
         <div className="lg:col-span-5 bg-white rounded-3xl border border-black/10 p-6 sm:p-7 space-y-5 h-fit sticky top-24">
           <h2 className="text-lg font-extrabold">Order Items ({cart.length})</h2>
-          <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-            {cart.map((item) => {
-              const p = products.find((x) => x.id === item.productId);
-              const v = p?.variants.find((x) => x.id === item.variantId) || p?.variants[0];
-              if (!p || !v) return null;
-              return (
-                <div key={`${item.productId}-${item.variantId}`} className="flex gap-3 items-center">
-                  <img
-                    src={p.images[0]}
-                    alt={p.shortName}
-                    className="w-14 h-14 rounded-xl object-cover bg-[#F3F1EC]"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold truncate">{p.shortName}</p>
-                    <p className="text-[11px] text-[#5C5B57]">
-                      {v.label} × {item.quantity}
-                    </p>
-                  </div>
-                  <div className="text-xs font-extrabold">{formatINR(v.price * item.quantity)}</div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="space-y-2 text-sm border-t border-black/10 pt-4">
-            <div className="flex justify-between text-[#5C5B57]">
-              <span>Subtotal</span>
-              <span>{formatINR(subtotal)}</span>
-            </div>
-            {discount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-semibold">
-                <span>Coupon Savings</span>
-                <span>-{formatINR(discount)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-[#5C5B57]">
-              <span>Shipping</span>
-              <span>{shippingFee === 0 ? 'FREE' : formatINR(shippingFee)}</span>
-            </div>
-            <div className="flex justify-between text-lg font-extrabold pt-3 border-t border-black/10">
-              <span>Total Payable</span>
-              <span>{formatINR(total)}</span>
-            </div>
-          </div>
+          {orderItemsSummary}
+          {priceBreakdown}
 
           {payError && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-[#E11D48] font-semibold">
@@ -621,11 +631,6 @@ export const CheckoutPage: React.FC = () => {
           </p>
         </div>
       </form>
-      <AuthModal
-        open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        redirectPath="/checkout"
-      />
     </div>
   );
 };
