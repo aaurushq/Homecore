@@ -26,6 +26,7 @@ import {
 import { CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { SiteCustomizerTab } from '../components/admin/SiteCustomizerTab';
+import { RazorpaySettingsCard } from '../components/admin/RazorpaySettingsCard';
 import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } from '../types/store';
 
 type AdminTab =
@@ -603,7 +604,7 @@ export const AdminPage: React.FC = () => {
                 label: `Tickets (${openInquiries})`,
                 icon: MessageSquare,
               },
-              { id: 'settings', label: 'Settings', icon: Settings },
+              { id: 'settings', label: 'Payments & Settings', icon: Settings },
             ].map((item) => {
               const active = activeTab === item.id;
               return (
@@ -1147,49 +1148,55 @@ export const AdminPage: React.FC = () => {
 
           {/* 6. SETTINGS TAB */}
           {activeTab === 'settings' && (
-            <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-6">
-              <div>
-                <h2 className="font-bold text-lg">Store Configuration</h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  All changes made in this admin panel sync live to the Supabase Cloud Database and
-                  update across all phones and browsers automatically.
-                </p>
-              </div>
+            <div className="space-y-6">
+              <RazorpaySettingsCard />
 
-              <div className="grid sm:grid-cols-2 gap-4 text-sm">
-                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
-                  <p className="text-xs text-neutral-500">Brand Name</p>
-                  <p className="font-bold mt-0.5">{siteConfig.brand.name}</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
-                  <p className="text-xs text-neutral-500">Free Shipping Threshold</p>
-                  <p className="font-bold mt-0.5">{formatINR(siteConfig.brand.freeShippingThreshold)}</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
-                  <p className="text-xs text-neutral-500">Support Phone</p>
-                  <p className="font-bold mt-0.5">{siteConfig.brand.supportPhone}</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
-                  <p className="text-xs text-neutral-500">Support Email</p>
-                  <p className="font-bold mt-0.5">{siteConfig.brand.email}</p>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-4">
+              <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-6">
                 <div>
-                  <p className="font-bold text-sm">Reset Storefront Data</p>
-                  <p className="text-xs text-neutral-500">
-                    Restore default product catalog, coupons, and website layout settings.
+                  <h2 className="font-bold text-lg">Store Configuration</h2>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    All changes made in this admin panel sync live to the Supabase Cloud Database and
+                    update across all phones and browsers automatically.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={resetStoreData}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E11D48] text-[#E11D48] hover:bg-[#FFF1F2] text-xs font-bold transition"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Defaults</span>
-                </button>
+
+                <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                    <p className="text-xs text-neutral-500">Brand Name</p>
+                    <p className="font-bold mt-0.5">{siteConfig.brand.name}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                    <p className="text-xs text-neutral-500">Free Shipping Threshold</p>
+                    <p className="font-bold mt-0.5">
+                      {formatINR(siteConfig.brand.freeShippingThreshold)}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                    <p className="text-xs text-neutral-500">Support Phone</p>
+                    <p className="font-bold mt-0.5">{siteConfig.brand.supportPhone}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200">
+                    <p className="text-xs text-neutral-500">Support Email</p>
+                    <p className="font-bold mt-0.5">{siteConfig.brand.email}</p>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="font-bold text-sm">Reset Storefront Data</p>
+                    <p className="text-xs text-neutral-500">
+                      Restore default product catalog, coupons, and website layout settings.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetStoreData}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E11D48] text-[#E11D48] hover:bg-[#FFF1F2] text-xs font-bold transition"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset Defaults</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
