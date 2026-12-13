@@ -89,6 +89,7 @@ export interface CartItem {
 
 export interface OrderRecord {
   id: string;
+  userId?: string;
   createdAt: string;
   status: 'Confirmed' | 'Packed' | 'Shipped' | 'Out for Delivery' | 'Delivered';
   estimatedDelivery: string;
@@ -115,6 +116,25 @@ export interface OrderRecord {
     state: string;
     pincode: string;
   };
+}
+
+export interface CustomerUser {
+  id: string;
+  email: string;
+  fullName: string;
+  avatarUrl?: string;
+  provider: string;
+  isAdmin: boolean;
+}
+
+export interface CustomerProfile {
+  fullName: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
 }
 
 export interface CouponRule {

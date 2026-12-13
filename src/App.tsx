@@ -27,6 +27,9 @@ const CheckoutPage = lazy(() =>
 const TrackOrderPage = lazy(() =>
   import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
 );
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
 const AboutPage = lazy(() =>
   import('./pages/BrandPages').then((m) => ({ default: m.AboutPage }))
 );
@@ -96,6 +99,9 @@ const AppShell: React.FC = () => {
                 <Route path="/wishlist" element={<WishlistPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/track-order" element={<TrackOrderPage />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/login" element={<AccountPage />} />
+                <Route path="/signup" element={<AccountPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/corporate-gifting" element={<CorporateGiftingPage />} />
                 <Route path="/contact" element={<ContactAndWarrantyPage mode="contact" />} />

@@ -6,6 +6,8 @@ import type { SiteConfig } from '../types/siteConfig';
 import type {
   CartItem,
   CouponRule,
+  CustomerProfile,
+  CustomerUser,
   InquiryRecord,
   OrderRecord,
   Product,
@@ -22,17 +24,30 @@ interface StoreContextValue {
   cart: CartItem[];
   wishlist: string[];
   orders: OrderRecord[];
+  customerOrders: OrderRecord[];
   customReviews: Record<string, ProductReview[]>;
   appliedCoupon: string | null;
   cartOpen: boolean;
   searchOpen: boolean;
   quickViewProduct: Product | null;
   toast: string | null;
+  user: CustomerUser | null;
+  customerProfile: CustomerProfile | null;
   isAdmin: boolean;
   authReady: boolean;
   cloudStatus: 'idle' | 'syncing' | 'synced' | 'error';
   cloudError: string | null;
   cloudLastSyncAt: string | null;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ ok: boolean; message?: string }>;
+  signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
+  signUpWithEmail: (
+    fullName: string,
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; needsEmailConfirm?: boolean; message?: string }>;
+  sendPasswordReset: (email: string) => Promise<{ ok: boolean; message?: string }>;
+  signOutCustomer: () => Promise<void>;
+  saveCustomerProfile: (profile: CustomerProfile, silent?: boolean) => Promise<boolean>;
   signInAdmin: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   signOutAdmin: () => Promise<void>;
   refreshPublicData: () => Promise<void>;
@@ -116,6 +131,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [orders, setOrders] = useState<OrderRecord[]>(() =>
     safeLoad<OrderRecord[]>('hc_orders', []).filter((o) => !LEGACY_DEMO_ORDER_IDS.has(o.id))
   );
+  const [customerOrders, setCustomerOrders] = useState<OrderRecord[]>([]);
   const [customReviews, setCustomReviews] = useState<Record<string, ProductReview[]>>(() =>
     safeLoad('hc_reviews', {})
   );
@@ -126,6 +142,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [user, setUser] = useState<CustomerUser | null>(null);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
@@ -272,25 +290,107 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const refreshCustomerData = useCallback(async (u: CustomerUser) => {
+    const [profRes, ordRes] = await Promise.all([
+      supabase
+        .from('customer_profiles')
+        .select('full_name,email,phone,address,city,state,pincode')
+        .eq('id', u.id)
+        .maybeSingle(),
+      supabase
+        .from('orders')
+        .select(
+          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,customer'
+        )
+        .eq('user_id', u.id)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (profRes.data) {
+      setCustomerProfile({
+        fullName: String(profRes.data.full_name || u.fullName),
+        email: String(profRes.data.email || u.email),
+        phone: String(profRes.data.phone || ''),
+        address: String(profRes.data.address || ''),
+        city: String(profRes.data.city || ''),
+        state: String(profRes.data.state || 'Gujarat'),
+        pincode: String(profRes.data.pincode || ''),
+      });
+    } else {
+      setCustomerProfile({
+        fullName: u.fullName,
+        email: u.email,
+        phone: '',
+        address: '',
+        city: '',
+        state: 'Gujarat',
+        pincode: '',
+      });
+    }
+
+    if (ordRes.data) {
+      setCustomerOrders(
+        ordRes.data.map((o) => ({
+          id: String(o.id),
+          userId: o.user_id ? String(o.user_id) : undefined,
+          createdAt: String(o.created_at_label),
+          status: o.status as OrderRecord['status'],
+          estimatedDelivery: String(o.estimated_delivery),
+          items: o.items as OrderRecord['items'],
+          subtotal: Number(o.subtotal),
+          discount: Number(o.discount),
+          shipping: Number(o.shipping),
+          total: Number(o.total),
+          couponCode: o.coupon_code ? String(o.coupon_code) : undefined,
+          paymentMethod: String(o.payment_method),
+          customer: o.customer as OrderRecord['customer'],
+        }))
+      );
+    }
+  }, []);
+
   useEffect(() => {
     void refreshPublicData();
 
-    void supabase.auth.getSession().then(({ data }) => {
-      const adminOk = data.session?.user?.app_metadata?.role === 'admin';
+    const applySession = (session: { user: import('@supabase/supabase-js').User } | null) => {
+      if (!session?.user) {
+        setUser(null);
+        setCustomerProfile(null);
+        setCustomerOrders([]);
+        setIsAdmin(false);
+        setAuthReady(true);
+        return;
+      }
+      const su = session.user;
+      const meta = (su.user_metadata || {}) as Record<string, unknown>;
+      const adminOk = su.app_metadata?.role === 'admin';
+      const mapped: CustomerUser = {
+        id: su.id,
+        email: su.email || '',
+        fullName:
+          String(meta.full_name || meta.name || su.email?.split('@')[0] || 'Customer').trim(),
+        avatarUrl:
+          typeof (meta.avatar_url || meta.picture) === 'string'
+            ? String(meta.avatar_url || meta.picture)
+            : undefined,
+        provider: String(su.app_metadata?.provider || 'email'),
+        isAdmin: adminOk,
+      };
+      setUser(mapped);
       setIsAdmin(adminOk);
       setAuthReady(true);
+      void refreshCustomerData(mapped);
       if (adminOk) {
         void refreshAdminData();
       }
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      applySession(data.session);
     });
 
     const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
-      const adminOk = session?.user?.app_metadata?.role === 'admin';
-      setIsAdmin(adminOk);
-      setAuthReady(true);
-      if (adminOk) {
-        void refreshAdminData();
-      }
+      applySession(session);
     });
 
     const onFocus = () => {
@@ -316,7 +416,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(pollTimer);
     };
-  }, [refreshPublicData, refreshAdminData]);
+  }, [refreshPublicData, refreshAdminData, refreshCustomerData]);
 
   useEffect(() => {
     localStorage.setItem('hc_site_config', JSON.stringify(siteConfig));
@@ -398,6 +498,111 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const signOutAdmin = async () => {
     await supabase.auth.signOut();
     setIsAdmin(false);
+  };
+
+  const signInWithGoogle = async (redirectPath?: string) => {
+    const target = redirectPath
+      ? `${window.location.origin}${redirectPath}`
+      : `${window.location.origin}/account`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: target },
+    });
+    if (error) {
+      const msg = error.message.toLowerCase().includes('provider')
+        ? 'Google login needs Google OAuth enabled in Supabase Auth → Providers.'
+        : error.message;
+      return { ok: false, message: msg };
+    }
+    return { ok: true };
+  };
+
+  const signInWithEmail = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error || !data.session) {
+      return { ok: false, message: error?.message || 'Invalid email or password.' };
+    }
+    showToast('Welcome back!');
+    return { ok: true };
+  };
+
+  const signUpWithEmail = async (fullName: string, email: string, password: string) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { full_name: fullName.trim() },
+        emailRedirectTo: `${window.location.origin}/account`,
+      },
+    });
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+    if (data.session?.user) {
+      await supabase.from('customer_profiles').upsert(
+        {
+          id: data.session.user.id,
+          full_name: fullName.trim(),
+          email: email.trim(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+      showToast(`Welcome to ${siteConfig.brand.name}!`);
+      return { ok: true, needsEmailConfirm: false };
+    }
+    return {
+      ok: true,
+      needsEmailConfirm: true,
+      message: 'Account created! Please check your email inbox/spam to confirm your email address.',
+    };
+  };
+
+  const sendPasswordReset = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/account`,
+    });
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: true, message: 'Password reset link sent to your email.' };
+  };
+
+  const signOutCustomer = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setCustomerProfile(null);
+    setCustomerOrders([]);
+    setIsAdmin(false);
+    showToast('Signed out');
+  };
+
+  const saveCustomerProfile = async (profile: CustomerProfile, silent = false) => {
+    if (!user) return false;
+    setCustomerProfile(profile);
+    const { error } = await supabase.from('customer_profiles').upsert(
+      {
+        id: user.id,
+        full_name: profile.fullName,
+        email: profile.email || user.email,
+        phone: profile.phone,
+        address: profile.address,
+        city: profile.city,
+        state: profile.state,
+        pincode: profile.pincode,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+    if (error) {
+      if (!silent) showToast(`Profile save error: ${error.message}`);
+      return false;
+    }
+    if (!silent) showToast('Delivery address & profile saved!');
+    return true;
   };
 
   const addToCart = (
@@ -529,6 +734,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const newOrder: OrderRecord = {
       id: `HC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      userId: user?.id,
       createdAt: new Date().toLocaleString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -549,12 +755,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     setOrders((prev) => [newOrder, ...prev]);
+    if (user) {
+      setCustomerOrders((prev) => [newOrder, ...prev]);
+      void saveCustomerProfile(customer, true);
+    }
     clearCart();
 
     void supabase
       .from('orders')
       .insert({
         id: newOrder.id,
+        user_id: user?.id || null,
         created_at_label: newOrder.createdAt,
         status: newOrder.status,
         estimated_delivery: newOrder.estimatedDelivery,
@@ -576,6 +787,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const recordVerifiedOrder = (order: OrderRecord) => {
     setOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
+    if (user) {
+      setCustomerOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
+      void saveCustomerProfile(order.customer, true);
+    }
     clearCart();
   };
 
@@ -896,17 +1111,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cart,
         wishlist,
         orders,
+        customerOrders,
         customReviews,
         appliedCoupon,
         cartOpen,
         searchOpen,
         quickViewProduct,
         toast,
+        user,
+        customerProfile,
         isAdmin,
         authReady,
         cloudStatus,
         cloudError,
         cloudLastSyncAt,
+        signInWithGoogle,
+        signInWithEmail,
+        signUpWithEmail,
+        sendPasswordReset,
+        signOutCustomer,
+        saveCustomerProfile,
         signInAdmin,
         signOutAdmin,
         refreshPublicData,

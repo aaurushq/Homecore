@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -8,10 +8,12 @@ import {
   ShieldCheck,
   Smartphone,
   Truck,
+  UserCheck,
 } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
+import { AuthModal } from '../components/AuthModal';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
 import type { OrderRecord } from '../types/store';
 
 interface RazorpaySuccessResponse {
@@ -78,6 +80,9 @@ export const CheckoutPage: React.FC = () => {
     shippingFee,
     total,
     appliedCoupon,
+    user,
+    customerProfile,
+    signInWithGoogle,
     placeOrder,
     recordVerifiedOrder,
     showToast,
@@ -86,6 +91,7 @@ export const CheckoutPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState('Razorpay Online (UPI / Card / NetBanking)');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -96,6 +102,19 @@ export const CheckoutPage: React.FC = () => {
     state: 'Gujarat',
     pincode: '',
   });
+
+  useEffect(() => {
+    if (!customerProfile && !user) return;
+    setForm((prev) => ({
+      fullName: prev.fullName || customerProfile?.fullName || user?.fullName || '',
+      email: prev.email || customerProfile?.email || user?.email || '',
+      phone: prev.phone || customerProfile?.phone || '',
+      address: prev.address || customerProfile?.address || '',
+      city: prev.city || customerProfile?.city || '',
+      state: prev.state || customerProfile?.state || 'Gujarat',
+      pincode: prev.pincode || customerProfile?.pincode || '',
+    }));
+  }, [customerProfile, user]);
 
   if (placedOrder) {
     return (
@@ -143,6 +162,14 @@ export const CheckoutPage: React.FC = () => {
               <Package className="w-4 h-4" />
               <span>Track Order</span>
             </Link>
+            {user && (
+              <Link
+                to="/account"
+                className="px-6 py-3.5 rounded-full border border-black/15 text-xs font-bold uppercase tracking-wider hover:bg-black/5 transition"
+              >
+                My Orders
+              </Link>
+            )}
             <Link
               to="/shop"
               className="px-6 py-3.5 rounded-full border border-black/15 text-xs font-bold uppercase tracking-wider hover:bg-black/5 transition"
@@ -188,9 +215,12 @@ export const CheckoutPage: React.FC = () => {
         throw new Error('Could not load Razorpay Checkout SDK. Check your internet connection.');
       }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      const bearerToken = sessionData.session?.access_token || SUPABASE_PUBLISHABLE_KEY;
+
       const fnHeaders = {
         apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        Authorization: `Bearer ${bearerToken}`,
         'Content-Type': 'application/json',
       };
 
@@ -292,6 +322,77 @@ export const CheckoutPage: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 space-y-6">
+          {/* Customer Account / Quick Google Login Card */}
+          {user ? (
+            <div className="bg-white rounded-3xl border border-emerald-200 bg-emerald-50/40 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-emerald-800">
+                    Signed in as {user.fullName}
+                  </p>
+                  <p className="text-xs text-neutral-600">
+                    {user.email} · Order will be saved to My Orders automatically
+                  </p>
+                </div>
+              </div>
+              <Link to="/account" className="text-xs font-bold underline text-[#171717]">
+                My Account
+              </Link>
+            </div>
+          ) : (
+            <div className="bg-white rounded-3xl border border-black/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-extrabold text-[#171717]">
+                  Sign in or Continue with Google
+                </p>
+                <p className="text-xs text-[#5C5B57] mt-0.5">
+                  Save your address &amp; track all orders in one place — or simply enter details
+                  below for Guest Checkout.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await signInWithGoogle('/checkout');
+                    if (!res.ok && res.message) showToast(res.message);
+                  }}
+                  className="px-4 py-2.5 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold inline-flex items-center gap-2 transition"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.225 1.18-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.035 21.175 7.21 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.03 14.03A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.03V6.83H1.02A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.02 5.17l4.01-3.14z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.035 2.825 1.02 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.97-5.22z"
+                    />
+                  </svg>
+                  <span>Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="px-4 py-2.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold transition"
+                >
+                  Login / Sign Up
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Shipping Details */}
           <div className="bg-white rounded-3xl border border-black/10 p-6 sm:p-7 space-y-4">
             <h2 className="text-lg font-extrabold flex items-center gap-2">
@@ -510,6 +611,11 @@ export const CheckoutPage: React.FC = () => {
           </p>
         </div>
       </form>
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        redirectPath="/checkout"
+      />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import {
   PackageCheck,
   Search,
   ShoppingBag,
+  User,
   X,
 } from 'lucide-react';
 import { CATEGORIES, COLLECTIONS } from '../data/catalog';
@@ -48,7 +49,7 @@ export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => {
 };
 
 export const Navbar: React.FC = () => {
-  const { cartCount, wishlist, setCartOpen, setSearchOpen, siteConfig } = useStore();
+  const { cartCount, wishlist, setCartOpen, setSearchOpen, siteConfig, user } = useStore();
   const [openMenu, setOpenMenu] = useState<'shop' | 'category' | 'collection' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -212,6 +213,26 @@ export const Navbar: React.FC = () => {
           </Link>
 
           <Link
+            to="/account"
+            className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-full hover:bg-neutral-100 text-[#171717] transition text-xs font-semibold"
+            aria-label={user ? 'My Account' : 'Login or Sign Up'}
+            title={user ? `Account (${user.fullName})` : 'Sign In / Create Account'}
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName}
+                className="w-5 h-5 rounded-full object-cover"
+              />
+            ) : (
+              <User className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+            )}
+            <span className="hidden md:inline max-w-[90px] truncate">
+              {user ? user.fullName.split(' ')[0] : 'Login'}
+            </span>
+          </Link>
+
+          <Link
             to="/wishlist"
             className="relative p-2 sm:p-2.5 rounded-full hover:bg-neutral-100 text-[#171717] transition"
             aria-label="Wishlist"
@@ -259,6 +280,7 @@ export const Navbar: React.FC = () => {
                   { label: 'Exclusive Triply Steel', to: '/collections/triply' },
                   { label: 'Super Cuker™ Cookers', to: '/collections/super-cuker' },
                   { label: 'Super Saver Combo', to: '/collections/super-combos' },
+                  { label: user ? `My Account (${user.fullName.split(' ')[0]})` : 'Login / Sign Up', to: '/account' },
                   { label: 'Track Order', to: '/track-order' },
                   { label: 'Corporate Gifting', to: '/corporate-gifting' },
                   { label: 'About Us', to: '/about' },

@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Home, MessageSquareHeart, Search, ShieldCheck, ShoppingBag, Store, Truck } from 'lucide-react';
+import { Home, MessageSquareHeart, Search, ShieldCheck, ShoppingBag, Store, Truck, User } from 'lucide-react';
 import { BrandLogo } from './Navbar';
 import { useStore } from '../context/StoreContext';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const Footer: React.FC = () => {
-  const { cartCount, setCartOpen, setSearchOpen, siteConfig } = useStore();
+  const { cartCount, setCartOpen, setSearchOpen, siteConfig, user } = useStore();
   const perkIcons = [MessageSquareHeart, Truck, ShieldCheck];
 
   return (
@@ -147,6 +147,9 @@ export const Footer: React.FC = () => {
               <strong className="text-white">Email:</strong> {siteConfig.brand.email}
             </p>
             <div className="pt-2 flex flex-wrap gap-3 text-xs">
+              <Link to="/account" className="underline hover:text-white">
+                {user ? 'My Account' : 'Customer Login'}
+              </Link>
               <Link to="/track-order" className="underline hover:text-white">
                 Track Order
               </Link>
@@ -174,7 +177,7 @@ export const Footer: React.FC = () => {
       </footer>
 
       {/* Mobile Sticky Bottom Dock */}
-      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white border-t border-neutral-200 px-6 py-2 flex items-center justify-between text-[11px] font-medium text-[#171717]">
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white border-t border-neutral-200 px-4 py-2 flex items-center justify-between text-[11px] font-medium text-[#171717]">
         <Link to="/" className="flex flex-col items-center gap-0.5">
           <Home className="w-5 h-5" />
           <span>Home</span>
@@ -199,6 +202,10 @@ export const Footer: React.FC = () => {
           <ShoppingBag className="w-5 h-5" />
           <span>Cart ({cartCount})</span>
         </button>
+        <Link to="/account" className="flex flex-col items-center gap-0.5">
+          <User className="w-5 h-5" />
+          <span>{user ? 'Account' : 'Login'}</span>
+        </Link>
       </div>
     </>
   );
