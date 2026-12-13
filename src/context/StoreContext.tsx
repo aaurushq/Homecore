@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { COUPONS, PRODUCTS } from '../data/catalog';
 import { DEFAULT_SITE_CONFIG } from '../data/defaultSiteConfig';
-import { supabase } from '../lib/supabase';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
 import type { SiteConfig } from '../types/siteConfig';
 import type {
   CartItem,
@@ -512,6 +512,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const signInWithGoogle = async (redirectPath?: string) => {
+    try {
+      const checkRes = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+      });
+      if (checkRes.ok) {
+        const settings = (await checkRes.json()) as { external?: { google?: boolean } };
+        if (settings?.external?.google === false) {
+          return {
+            ok: false,
+            message:
+              'Google Sign-In is disabled on Supabase. Enable Google under Authentication → Providers → Google.',
+          };
+        }
+      }
+    } catch {
+      // proceed to OAuth attempt if preflight fails
+    }
+
     const target = redirectPath
       ? `${window.location.origin}${redirectPath}`
       : `${window.location.origin}/account`;
