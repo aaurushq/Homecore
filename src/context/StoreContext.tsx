@@ -35,6 +35,7 @@ interface StoreContextValue {
   customerProfile: CustomerProfile | null;
   isAdmin: boolean;
   authReady: boolean;
+  passwordRecovery: boolean;
   cloudStatus: 'idle' | 'syncing' | 'synced' | 'error';
   cloudError: string | null;
   cloudLastSyncAt: string | null;
@@ -46,6 +47,8 @@ interface StoreContextValue {
     password: string
   ) => Promise<{ ok: boolean; needsEmailConfirm?: boolean; message?: string }>;
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; message?: string }>;
+  updateCustomerPassword: (newPassword: string) => Promise<{ ok: boolean; message?: string }>;
+  dismissPasswordRecovery: () => void;
   signOutCustomer: () => Promise<void>;
   saveCustomerProfile: (profile: CustomerProfile, silent?: boolean) => Promise<boolean>;
   signInAdmin: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
@@ -146,6 +149,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(() =>
+    typeof window !== 'undefined' &&
+    (window.location.hash.includes('type=recovery') ||
+      window.location.search.includes('type=recovery'))
+  );
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [cloudLastSyncAt, setCloudLastSyncAt] = useState<string | null>(null);
@@ -389,7 +397,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applySession(data.session);
     });
 
-    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+      }
       applySession(session);
     });
 
@@ -571,11 +582,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return { ok: true, message: 'Password reset link sent to your email.' };
   };
 
+  const updateCustomerPassword = async (newPassword: string) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+    setPasswordRecovery(false);
+    showToast('Password updated successfully!');
+    return { ok: true };
+  };
+
+  const dismissPasswordRecovery = () => setPasswordRecovery(false);
+
   const signOutCustomer = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setCustomerProfile(null);
     setCustomerOrders([]);
+    setOrders([]);
+    setPasswordRecovery(false);
     setIsAdmin(false);
     showToast('Signed out');
   };
@@ -1122,6 +1147,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         customerProfile,
         isAdmin,
         authReady,
+        passwordRecovery,
         cloudStatus,
         cloudError,
         cloudLastSyncAt,
@@ -1129,6 +1155,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         signInWithEmail,
         signUpWithEmail,
         sendPasswordReset,
+        updateCustomerPassword,
+        dismissPasswordRecovery,
         signOutCustomer,
         saveCustomerProfile,
         signInAdmin,

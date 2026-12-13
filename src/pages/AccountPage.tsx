@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   Heart,
+  KeyRound,
   LogOut,
   MapPin,
   Package,
@@ -18,14 +21,22 @@ export const AccountPage: React.FC = () => {
   const {
     user,
     authReady,
+    passwordRecovery,
     customerProfile,
     customerOrders,
     wishlist,
     saveCustomerProfile,
+    updateCustomerPassword,
+    dismissPasswordRecovery,
     signOutCustomer,
   } = useStore();
 
   const [tab, setTab] = useState<'orders' | 'address'>('orders');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState('');
   const [profileForm, setProfileForm] = useState<CustomerProfile>({
     fullName: '',
     email: '',
@@ -69,6 +80,105 @@ export const AccountPage: React.FC = () => {
             </Link>
           </p>
         </div>
+      </div>
+    );
+  }
+
+  if (passwordRecovery) {
+    const handleResetPw = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setPwError('');
+      if (newPassword.length < 6) {
+        setPwError('Password must be at least 6 characters.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setPwError('Passwords do not match.');
+        return;
+      }
+      setPwSaving(true);
+      const res = await updateCustomerPassword(newPassword);
+      setPwSaving(false);
+      if (!res.ok) {
+        setPwError(res.message || 'Could not update password.');
+      } else {
+        setNewPassword('');
+        setConfirmPassword('');
+      }
+    };
+
+    return (
+      <div className="min-h-[75vh] bg-[#FAFAFA] py-12 px-4 flex items-center justify-center">
+        <form
+          onSubmit={handleResetPw}
+          className="w-full max-w-md bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-[#171717] text-white flex items-center justify-center">
+            <KeyRound className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-extrabold text-[#171717]">Set New Password</h1>
+            <p className="text-xs text-neutral-500 mt-1">
+              Enter a new password for <strong>{user.email}</strong>.
+            </p>
+          </div>
+          {pwError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-[#E11D48]">
+              {pwError}
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-bold text-neutral-700 mb-1">
+              New Password *
+            </label>
+            <div className="relative">
+              <input
+                type={showNewPw ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPw((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              >
+                {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-neutral-700 mb-1">
+              Confirm New Password *
+            </label>
+            <input
+              type={showNewPw ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter new password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pwSaving}
+            className="w-full py-3.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider transition disabled:opacity-60"
+          >
+            {pwSaving ? 'Updating...' : 'Update Password'}
+          </button>
+          <button
+            type="button"
+            onClick={dismissPasswordRecovery}
+            className="w-full text-xs font-semibold text-neutral-500 hover:text-[#171717] underline"
+          >
+            Skip and go to Account
+          </button>
+        </form>
       </div>
     );
   }
