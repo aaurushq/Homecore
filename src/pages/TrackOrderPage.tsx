@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, PackageCheck, Search, Truck } from 'lucide-react';
+import { CheckCircle2, ExternalLink, PackageCheck, Search, Truck } from 'lucide-react';
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { supabase } from '../lib/supabase';
@@ -10,7 +10,15 @@ const STAGES = ['Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered
 
 type TrackedOrder = Pick<
   OrderRecord,
-  'id' | 'createdAt' | 'status' | 'estimatedDelivery' | 'items' | 'total'
+  | 'id'
+  | 'createdAt'
+  | 'status'
+  | 'estimatedDelivery'
+  | 'items'
+  | 'total'
+  | 'courierName'
+  | 'trackingNumber'
+  | 'trackingUrl'
 >;
 
 export const TrackOrderPage: React.FC = () => {
@@ -45,6 +53,9 @@ export const TrackOrderPage: React.FC = () => {
             estimatedDelivery: String(row.estimated_delivery),
             items: row.items as OrderRecord['items'],
             total: Number(row.total),
+            courierName: row.courier_name ? String(row.courier_name) : undefined,
+            trackingNumber: row.tracking_number ? String(row.tracking_number) : undefined,
+            trackingUrl: row.tracking_url ? String(row.tracking_url) : undefined,
           });
         } else {
           setRemoteMatch(null);
@@ -144,6 +155,31 @@ export const TrackOrderPage: React.FC = () => {
               );
             })}
           </div>
+
+          {matched.trackingNumber && (
+            <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold text-[#171717]">
+                  {matched.courierName || 'Courier Partner'} · AWB:{' '}
+                  <span className="font-mono">{matched.trackingNumber}</span>
+                </p>
+                <p className="text-neutral-500 mt-0.5">
+                  Live shipment tracking provided by seller.
+                </p>
+              </div>
+              {matched.trackingUrl && (
+                <a
+                  href={matched.trackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171717] hover:bg-neutral-800 text-white font-bold transition"
+                >
+                  <span>Track Courier</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          )}
 
           <div className="space-y-3 pt-2">
             {matched.items.map((item) => (

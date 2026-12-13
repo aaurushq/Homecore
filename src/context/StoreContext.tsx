@@ -73,6 +73,10 @@ interface StoreContextValue {
   updateProduct: (product: Product) => void;
   deleteProduct: (productId: string) => void;
   updateOrderStatus: (orderId: string, status: OrderRecord['status']) => void;
+  updateOrderTracking: (
+    orderId: string,
+    tracking: { courierName: string; trackingNumber: string; trackingUrl: string }
+  ) => void;
   addCoupon: (coupon: CouponRule) => void;
   toggleCouponActive: (code: string) => void;
   deleteCoupon: (code: string) => void;
@@ -253,7 +257,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       supabase
         .from('orders')
         .select(
-          'id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,customer'
+          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,customer'
         )
         .order('created_at', { ascending: false }),
       supabase
@@ -266,6 +270,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setOrders(
         ordRes.data.map((o) => ({
           id: String(o.id),
+          userId: o.user_id ? String(o.user_id) : undefined,
           createdAt: String(o.created_at_label),
           status: o.status as OrderRecord['status'],
           estimatedDelivery: String(o.estimated_delivery),
@@ -276,6 +281,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           total: Number(o.total),
           couponCode: o.coupon_code ? String(o.coupon_code) : undefined,
           paymentMethod: String(o.payment_method),
+          courierName: o.courier_name ? String(o.courier_name) : undefined,
+          trackingNumber: o.tracking_number ? String(o.tracking_number) : undefined,
+          trackingUrl: o.tracking_url ? String(o.tracking_url) : undefined,
           customer: o.customer as OrderRecord['customer'],
         }))
       );
@@ -308,7 +316,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       supabase
         .from('orders')
         .select(
-          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,customer'
+          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,customer'
         )
         .eq('user_id', u.id)
         .order('created_at', { ascending: false }),
@@ -351,6 +359,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           total: Number(o.total),
           couponCode: o.coupon_code ? String(o.coupon_code) : undefined,
           paymentMethod: String(o.payment_method),
+          courierName: o.courier_name ? String(o.courier_name) : undefined,
+          trackingNumber: o.tracking_number ? String(o.tracking_number) : undefined,
+          trackingUrl: o.tracking_url ? String(o.tracking_url) : undefined,
           customer: o.customer as OrderRecord['customer'],
         }))
       );
@@ -822,7 +833,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         customer: newOrder.customer,
       })
       .then(({ error }) => {
-        if (error) showToast('Saved locally; cloud sync failed');
+        if (error) {
+          showToast('Saved locally; cloud sync failed');
+          return;
+        }
+        void fetch(`${SUPABASE_URL}/functions/v1/send-order-email`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ orderId: newOrder.id, eventType: 'order_confirmed' }),
+        }).catch(() => null);
       });
 
     return newOrder;
@@ -937,6 +959,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateOrderStatus = (orderId: string, status: OrderRecord['status']) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    setCustomerOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
     setCloudStatus('syncing');
     void supabase
       .from('orders')
@@ -947,6 +970,64 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast(
           error ? `Cloud update error: ${error.message}` : `Order ${orderId} marked as ${status}`
         );
+        if (!error) {
+          void fetch(`${SUPABASE_URL}/functions/v1/send-order-email`, {
+            method: 'POST',
+            headers: {
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ orderId, eventType: 'order_status_updated' }),
+          }).catch(() => null);
+        }
+      });
+  };
+
+  const updateOrderTracking = (
+    orderId: string,
+    tracking: { courierName: string; trackingNumber: string; trackingUrl: string }
+  ) => {
+    const cleanCourier = tracking.courierName.trim();
+    const cleanNum = tracking.trackingNumber.trim();
+    const cleanUrl = tracking.trackingUrl.trim();
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              courierName: cleanCourier || undefined,
+              trackingNumber: cleanNum || undefined,
+              trackingUrl: cleanUrl || undefined,
+            }
+          : o
+      )
+    );
+    setCloudStatus('syncing');
+    void supabase
+      .from('orders')
+      .update({
+        courier_name: cleanCourier || null,
+        tracking_number: cleanNum || null,
+        tracking_url: cleanUrl || null,
+      })
+      .eq('id', orderId)
+      .then(({ error }) => {
+        markCloudResult(error);
+        showToast(
+          error
+            ? `Cloud tracking error: ${error.message}`
+            : `Saved shipment tracking for ${orderId}`
+        );
+        if (!error && cleanNum) {
+          void fetch(`${SUPABASE_URL}/functions/v1/send-order-email`, {
+            method: 'POST',
+            headers: {
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ orderId, eventType: 'order_status_updated' }),
+          }).catch(() => null);
+        }
       });
   };
 
@@ -1199,6 +1280,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateProduct,
         deleteProduct,
         updateOrderStatus,
+        updateOrderTracking,
         addCoupon,
         toggleCouponActive,
         deleteCoupon,

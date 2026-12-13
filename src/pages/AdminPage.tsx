@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Cloud,
   ExternalLink,
+  FileText,
   IndianRupee,
   LayoutDashboard,
   Lock,
@@ -19,6 +20,8 @@ import {
   ShoppingBag,
   Tag,
   Trash2,
+  Truck,
+  Upload,
   Users,
   X,
   Pencil,
@@ -27,6 +30,9 @@ import { CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { SiteCustomizerTab } from '../components/admin/SiteCustomizerTab';
 import { RazorpaySettingsCard } from '../components/admin/RazorpaySettingsCard';
+import { EmailSettingsCard } from '../components/admin/EmailSettingsCard';
+import { openOrderInvoice } from '../lib/invoicePrint';
+import { uploadStoreImage } from '../lib/storageUpload';
 import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } from '../types/store';
 
 type AdminTab =
@@ -78,11 +84,13 @@ export const AdminPage: React.FC = () => {
     updateProduct,
     deleteProduct,
     updateOrderStatus,
+    updateOrderTracking,
     addCoupon,
     toggleCouponActive,
     deleteCoupon,
     toggleInquiryStatus,
     resetStoreData,
+    showToast,
   } = useStore();
 
   const [emailInput, setEmailInput] = useState('');
@@ -125,6 +133,44 @@ export const AdminPage: React.FC = () => {
   const [pHighlights, setPHighlights] = useState('');
   const [pSpecs, setPSpecs] = useState('');
   const [pCareTips, setPCareTips] = useState('');
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
+  const [trackingDrafts, setTrackingDrafts] = useState<
+    Record<string, { courierName: string; trackingNumber: string; trackingUrl: string }>
+  >({});
+
+  const getTrackingDraft = (o: OrderRecord) =>
+    trackingDrafts[o.id] || {
+      courierName: o.courierName || '',
+      trackingNumber: o.trackingNumber || '',
+      trackingUrl: o.trackingUrl || '',
+    };
+
+  const handleUploadProductFiles = async (files: FileList | null, targetIdx?: number) => {
+    if (!files || files.length === 0) return;
+    setUploadingSlot(targetIdx ?? -1);
+    const uploadedUrls: string[] = [];
+    for (const file of Array.from(files)) {
+      const res = await uploadStoreImage(file, 'products');
+      if (res.ok) {
+        uploadedUrls.push(res.url);
+      } else {
+        showToast(`Upload failed: ${res.error}`);
+      }
+    }
+    setUploadingSlot(null);
+    if (uploadedUrls.length === 0) return;
+
+    if (typeof targetIdx === 'number') {
+      setPImages((prev) => prev.map((val, i) => (i === targetIdx ? uploadedUrls[0] : val)));
+    } else {
+      setPImages((prev) => {
+        const isOnlyDefault =
+          prev.length === 1 && prev[0] === '/images/prod-honeycomb-kadai.webp' && !editingProduct;
+        return isOnlyDefault ? uploadedUrls : [...prev, ...uploadedUrls];
+      });
+    }
+    showToast(`Uploaded ${uploadedUrls.length} photo(s) to cloud!`);
+  };
 
   // Coupon Form State
   const [cCode, setCCode] = useState('');
@@ -895,10 +941,18 @@ export const AdminPage: React.FC = () => {
                         <span className="text-sm font-extrabold">{o.id}</span>
                         <span className="text-xs text-neutral-500 ml-3">{o.createdAt}</span>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <span className="text-sm font-bold text-[#E11D48]">
                           {formatINR(o.total)}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => openOrderInvoice(o, siteConfig.brand)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-300 bg-white hover:border-[#171717] text-xs font-semibold transition"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Invoice</span>
+                        </button>
                         <select
                           value={o.status}
                           onChange={(e) =>
@@ -941,6 +995,62 @@ export const AdminPage: React.FC = () => {
                             </span>
                           </div>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Courier & AWB Tracking Editor */}
+                    <div className="pt-3 border-t border-neutral-200/80 grid sm:grid-cols-12 gap-2 items-center">
+                      <div className="sm:col-span-3 flex items-center gap-1.5 text-[11px] font-bold text-neutral-600">
+                        <Truck className="w-3.5 h-3.5 shrink-0 text-[#171717]" />
+                        <input
+                          type="text"
+                          value={getTrackingDraft(o).courierName}
+                          onChange={(e) =>
+                            setTrackingDrafts((prev) => ({
+                              ...prev,
+                              [o.id]: { ...getTrackingDraft(o), courierName: e.target.value },
+                            }))
+                          }
+                          placeholder="Courier (Delhivery...)"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-medium"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <input
+                          type="text"
+                          value={getTrackingDraft(o).trackingNumber}
+                          onChange={(e) =>
+                            setTrackingDrafts((prev) => ({
+                              ...prev,
+                              [o.id]: { ...getTrackingDraft(o), trackingNumber: e.target.value },
+                            }))
+                          }
+                          placeholder="AWB / Tracking No."
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-4">
+                        <input
+                          type="url"
+                          value={getTrackingDraft(o).trackingUrl}
+                          onChange={(e) =>
+                            setTrackingDrafts((prev) => ({
+                              ...prev,
+                              [o.id]: { ...getTrackingDraft(o), trackingUrl: e.target.value },
+                            }))
+                          }
+                          placeholder="Tracking link (https://...)"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => updateOrderTracking(o.id, getTrackingDraft(o))}
+                          className="w-full px-3 py-1.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-[11px] font-bold transition"
+                        >
+                          Save AWB
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1150,6 +1260,7 @@ export const AdminPage: React.FC = () => {
           {activeTab === 'settings' && (
             <div className="space-y-6">
               <RazorpaySettingsCard />
+              <EmailSettingsCard />
 
               <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-6">
                 <div>
@@ -1462,19 +1573,43 @@ export const AdminPage: React.FC = () => {
 
             {/* Multiple Product Images */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold">Product Images Gallery</label>
-                <button
-                  type="button"
-                  onClick={() => setPImages((prev) => [...prev, STUDIO_IMAGES[0].url])}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-neutral-300 text-[11px] font-semibold hover:bg-neutral-100"
-                >
-                  <Plus className="w-3 h-3" /> Add Photo
-                </button>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-[11px] font-semibold cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    <span>
+                      {uploadingSlot === -1 ? 'Uploading...' : 'Upload from Phone/PC'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={uploadingSlot !== null}
+                      onChange={(e) => {
+                        void handleUploadProductFiles(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setPImages((prev) => [...prev, STUDIO_IMAGES[0].url])}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-neutral-300 text-[11px] font-semibold hover:bg-neutral-100"
+                  >
+                    <Plus className="w-3 h-3" /> Add URL Slot
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 {pImages.map((imgUrl, idx) => (
-                  <div key={idx} className="flex gap-2 items-center">
+                  <div key={idx} className="flex flex-wrap gap-2 items-center">
+                    <img
+                      src={imgUrl}
+                      alt={`Product preview ${idx + 1}`}
+                      className="w-9 h-9 rounded-lg object-cover border border-neutral-200 bg-[#FAFAFA] shrink-0"
+                    />
                     <select
                       value={STUDIO_IMAGES.some((s) => s.url === imgUrl) ? imgUrl : '__custom__'}
                       onChange={(e) => {
@@ -1491,7 +1626,7 @@ export const AdminPage: React.FC = () => {
                         </option>
                       ))}
                       {!STUDIO_IMAGES.some((s) => s.url === imgUrl) && (
-                        <option value="__custom__">Custom URL</option>
+                        <option value="__custom__">Uploaded / Custom URL</option>
                       )}
                     </select>
                     <input
@@ -1503,8 +1638,25 @@ export const AdminPage: React.FC = () => {
                         setPImages(next);
                       }}
                       placeholder="/images/... or https://..."
-                      className="flex-1 px-3 py-2 rounded-xl border border-neutral-300 text-xs"
+                      className="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-neutral-300 text-xs"
                     />
+                    <label
+                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-neutral-300 hover:bg-neutral-100 text-[11px] font-semibold cursor-pointer shrink-0"
+                      title="Upload image from device"
+                    >
+                      <Upload className="w-3 h-3" />
+                      <span>{uploadingSlot === idx ? '...' : 'Upload'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingSlot !== null}
+                        onChange={(e) => {
+                          void handleUploadProductFiles(e.target.files, idx);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                    </label>
                     {pImages.length > 1 && (
                       <button
                         type="button"

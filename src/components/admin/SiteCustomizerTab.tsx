@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
+import { uploadStoreImage } from '../../lib/storageUpload';
 import type { SiteConfig } from '../../types/siteConfig';
 
 type SubTab = 'brand' | 'hero' | 'sections' | 'stories' | 'footer';
@@ -37,36 +38,67 @@ const ImageField: React.FC<{
   label: string;
   value: string;
   onChange: (val: string) => void;
-}> = ({ label, value, onChange }) => (
-  <div className="space-y-1.5">
-    <label className="block text-xs font-bold text-neutral-700">{label}</label>
-    <div className="flex gap-2">
-      <select
-        value={STUDIO_IMAGES.some((i) => i.url === value) ? value : '__custom__'}
-        onChange={(e) => {
-          if (e.target.value !== '__custom__') onChange(e.target.value);
-        }}
-        className="px-3 py-2 rounded-xl border border-neutral-300 text-xs bg-white"
-      >
-        {STUDIO_IMAGES.map((img) => (
-          <option key={img.url} value={img.url}>
-            {img.label}
-          </option>
-        ))}
-        {!STUDIO_IMAGES.some((i) => i.url === value) && (
-          <option value="__custom__">Custom URL</option>
-        )}
-      </select>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="/images/... or https://..."
-        className="flex-1 px-3 py-2 rounded-xl border border-neutral-300 text-xs"
-      />
+}> = ({ label, value, onChange }) => {
+  const { showToast } = useStore();
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    const res = await uploadStoreImage(file, 'banners');
+    setUploading(false);
+    if (res.ok) {
+      onChange(res.url);
+      showToast('Banner photo uploaded to cloud!');
+    } else {
+      showToast(`Upload failed: ${res.error}`);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-bold text-neutral-700">{label}</label>
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={STUDIO_IMAGES.some((i) => i.url === value) ? value : '__custom__'}
+          onChange={(e) => {
+            if (e.target.value !== '__custom__') onChange(e.target.value);
+          }}
+          className="px-3 py-2 rounded-xl border border-neutral-300 text-xs bg-white"
+        >
+          {STUDIO_IMAGES.map((img) => (
+            <option key={img.url} value={img.url}>
+              {img.label}
+            </option>
+          ))}
+          {!STUDIO_IMAGES.some((i) => i.url === value) && (
+            <option value="__custom__">Uploaded / Custom URL</option>
+          )}
+        </select>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="/images/... or https://..."
+          className="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-neutral-300 text-xs"
+        />
+        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAFAFA] hover:bg-neutral-100 text-xs font-semibold cursor-pointer shrink-0">
+          <Upload className="w-3.5 h-3.5" />
+          <span>{uploading ? 'Uploading...' : 'Upload'}</span>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploading}
+            onChange={(e) => void handleFile(e)}
+            className="hidden"
+          />
+        </label>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ColorField: React.FC<{
   label: string;

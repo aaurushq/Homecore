@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FileText,
   Heart,
   KeyRound,
   LogOut,
@@ -15,10 +16,12 @@ import {
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { AuthCard } from '../components/AuthCard';
+import { openOrderInvoice } from '../lib/invoicePrint';
 import type { CustomerProfile } from '../types/store';
 
 export const AccountPage: React.FC = () => {
   const {
+    siteConfig,
     user,
     authReady,
     passwordRecovery,
@@ -307,6 +310,14 @@ export const AccountPage: React.FC = () => {
                           <CheckCircle2 className="w-3 h-3" />
                           {o.status}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => openOrderInvoice(o, siteConfig.brand)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-neutral-300 hover:border-[#171717] text-[11px] font-bold transition"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>Invoice</span>
+                        </button>
                         <Link
                           to={`/track-order?id=${o.id}`}
                           className="text-xs font-bold underline text-[#171717]"
@@ -315,6 +326,25 @@ export const AccountPage: React.FC = () => {
                         </Link>
                       </div>
                     </div>
+
+                    {o.trackingNumber && (
+                      <div className="p-3 rounded-xl bg-white border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span>
+                          <strong>{o.courierName || 'Courier'}:</strong>{' '}
+                          <code className="font-mono">{o.trackingNumber}</code>
+                        </span>
+                        {o.trackingUrl && (
+                          <a
+                            href={o.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-bold underline text-[#171717]"
+                          >
+                            Track Shipment ↗
+                          </a>
+                        )}
+                      </div>
+                    )}
 
                     <div className="space-y-2">
                       {o.items.map((item, idx) => (

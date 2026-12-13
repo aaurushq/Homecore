@@ -107,6 +107,9 @@ export interface OrderRecord {
   total: number;
   couponCode?: string;
   paymentMethod: string;
+  courierName?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
   customer: {
     fullName: string;
     email: string;

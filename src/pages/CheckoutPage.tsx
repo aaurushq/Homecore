@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   CreditCard,
+  FileText,
   Lock,
   Package,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
 import { formatINR } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { AuthModal } from '../components/AuthModal';
+import { openOrderInvoice } from '../lib/invoicePrint';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '../lib/supabase';
 import type { OrderRecord } from '../types/store';
 
@@ -162,6 +164,14 @@ export const CheckoutPage: React.FC = () => {
               <Package className="w-4 h-4" />
               <span>Track Order</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => openOrderInvoice(placedOrder, siteConfig.brand)}
+              className="px-6 py-3.5 rounded-full border border-black/15 text-xs font-bold uppercase tracking-wider hover:bg-black/5 transition inline-flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Download Invoice</span>
+            </button>
             {user && (
               <Link
                 to="/account"
