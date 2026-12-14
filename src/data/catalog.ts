@@ -5,9 +5,9 @@ export const BRAND = {
   legalName: 'HOMECORES Kitchenware',
   tagline: "India's Leading Honey Comb Stainless Steel Cookware Brand",
   email: 'info@homecores.in',
-  supportPhone: '+91 97237 00060 / +91 97375 00060',
+  supportPhone: '+91 77270 69854',
   hours: 'MON - SAT 09:00 Hrs to 19:00 Hrs',
-  address: 'Plot 14, Artisan Textile & Industrial Park, Ichhapore, Surat - 394510, Gujarat.',
+  address: 'Shop No. 26/27, Survey No. 824, Parshwanath 9, Near Bidco Corner, Palghar West, Maharashtra - 401404',
   freeShippingThreshold: 1499,
 };
 

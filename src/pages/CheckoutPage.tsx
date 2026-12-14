@@ -100,7 +100,7 @@ export const CheckoutPage: React.FC = () => {
     phone: '',
     address: '',
     city: '',
-    state: 'Gujarat',
+    state: 'Maharashtra',
     pincode: '',
   });
 
@@ -112,7 +112,7 @@ export const CheckoutPage: React.FC = () => {
       phone: prev.phone || customerProfile?.phone || '',
       address: prev.address || customerProfile?.address || '',
       city: prev.city || customerProfile?.city || '',
-      state: prev.state || customerProfile?.state || 'Gujarat',
+      state: prev.state || customerProfile?.state || 'Maharashtra',
       pincode: prev.pincode || customerProfile?.pincode || '',
     }));
   }, [customerProfile, user]);
@@ -508,7 +508,7 @@ export const CheckoutPage: React.FC = () => {
                 required
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
-                placeholder="A-204, Shanti Residency, Ring Road"
+                placeholder="Flat No., Building, Street Name"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-black/15 text-sm focus:outline-none focus:border-[#B87333]"
               />
             </div>
@@ -521,7 +521,7 @@ export const CheckoutPage: React.FC = () => {
                   required
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  placeholder="Surat"
+                  placeholder="Palghar West"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-black/15 text-sm focus:outline-none focus:border-[#B87333]"
                 />
               </div>
@@ -543,7 +543,7 @@ export const CheckoutPage: React.FC = () => {
                   maxLength={6}
                   value={form.pincode}
                   onChange={(e) => setForm({ ...form, pincode: e.target.value })}
-                  placeholder="395002"
+                  placeholder="401404"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-black/15 text-sm focus:outline-none focus:border-[#B87333]"
                 />
               </div>

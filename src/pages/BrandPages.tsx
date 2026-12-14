@@ -26,7 +26,7 @@ export const AboutPage: React.FC = () => {
             Engineering Healthier Indian Kitchens Without Overpriced Luxury Markups.
           </h1>
           <p className="text-white/75 leading-relaxed">
-            Headquartered in Surat, Gujarat, {siteConfig.brand.name} was born from a simple mission:
+            Headquartered in Palghar West, Maharashtra, {siteConfig.brand.name} was born from a simple mission:
             bring chef-grade 3-layer Triply Stainless Steel and laser-etched zero-oil Honeycomb
             cookware to everyday Indian homes—eliminating toxic Teflon flaking forever.
           </p>
@@ -118,7 +118,7 @@ export const CorporateGiftingPage: React.FC = () => {
               <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
               <h3 className="font-extrabold text-lg">Bulk Inquiry Received!</h3>
               <p className="text-xs text-[#5C5B57]">
-                Our Surat gifting desk will share a custom quote within 4 business hours.
+                Our Palghar gifting desk will share a custom quote within 4 business hours.
               </p>
             </div>
           ) : (
@@ -203,7 +203,7 @@ export const ContactAndWarrantyPage: React.FC<{ mode?: 'contact' | 'warranty' }>
             {mode === 'warranty' ? 'Warranty Registration & Claim' : 'We Are Here to Help'}
           </h1>
           <p className="text-sm text-[#5C5B57] mt-2">
-            Reach our Surat support desk for order help, cookware care advice, or warranty
+            Reach our Palghar support desk for order help, cookware care advice, or warranty
             assistance.
           </p>
         </div>
@@ -334,7 +334,7 @@ export const PolicyPage: React.FC = () => {
       sections: [
         [
           'Dispatch Timeline',
-          'All confirmed orders are dispatched within 24 working hours from our Surat warehouse via BlueDart, Delhivery, or Xpressbees.',
+          'All confirmed orders are dispatched within 24 working hours from our Palghar West, Maharashtra warehouse via BlueDart, Delhivery, or Xpressbees.',
         ],
         [
           'Free Shipping',
@@ -385,7 +385,7 @@ export const PolicyPage: React.FC = () => {
         ],
         [
           'Governing Law',
-          'All transactions are governed by Indian law under Surat, Gujarat jurisdiction.',
+          'All transactions are governed by Indian law under Palghar, Maharashtra jurisdiction.',
         ],
       ],
     },

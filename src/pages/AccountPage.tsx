@@ -46,7 +46,7 @@ export const AccountPage: React.FC = () => {
     phone: '',
     address: '',
     city: '',
-    state: 'Gujarat',
+    state: 'Maharashtra',
     pincode: '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
@@ -419,7 +419,7 @@ export const AccountPage: React.FC = () => {
                 required
                 value={profileForm.address}
                 onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
-                placeholder="A-204, Shanti Residency, Ring Road"
+                placeholder="Flat No., Building, Street Name"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
               />
             </div>
@@ -432,7 +432,7 @@ export const AccountPage: React.FC = () => {
                   required
                   value={profileForm.city}
                   onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                  placeholder="Surat"
+                  placeholder="Palghar West"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
                 />
               </div>
@@ -454,7 +454,7 @@ export const AccountPage: React.FC = () => {
                   maxLength={6}
                   value={profileForm.pincode}
                   onChange={(e) => setProfileForm({ ...profileForm, pincode: e.target.value })}
-                  placeholder="395002"
+                  placeholder="401404"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:border-[#171717]"
                 />
               </div>

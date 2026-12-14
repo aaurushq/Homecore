@@ -332,7 +332,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         phone: String(profRes.data.phone || ''),
         address: String(profRes.data.address || ''),
         city: String(profRes.data.city || ''),
-        state: String(profRes.data.state || 'Gujarat'),
+        state: String(profRes.data.state || 'Maharashtra'),
         pincode: String(profRes.data.pincode || ''),
       });
     } else {
@@ -342,7 +342,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         phone: '',
         address: '',
         city: '',
-        state: 'Gujarat',
+        state: 'Maharashtra',
         pincode: '',
       });
     }

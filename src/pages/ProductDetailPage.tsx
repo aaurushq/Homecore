@@ -265,7 +265,7 @@ export const ProductDetailPage: React.FC = () => {
                 maxLength={6}
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
-                placeholder="Enter 6-digit Pincode (e.g. 395002)"
+                placeholder="Enter 6-digit Pincode (e.g. 401404)"
                 className="flex-1 px-3.5 py-2 rounded-xl border border-black/15 text-xs focus:outline-none focus:border-[#B87333]"
               />
               <button
@@ -365,7 +365,7 @@ export const ProductDetailPage: React.FC = () => {
                 <Truck className="w-4 h-4 text-[#B87333]" /> Pan-India Express Shipping
               </p>
               <p>
-                Dispatched within 24 hours from Surat. Free shipping on orders ₹1,499+ and secure
+                Dispatched within 24 hours from Palghar West, Maharashtra. Free shipping on orders ₹1,499+ and secure
                 triple-layer corrugated packaging.
               </p>
             </div>
