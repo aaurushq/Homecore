@@ -493,18 +493,44 @@ export const HomePage: React.FC = () => {
       {/* 9. COLLAGE SECTION */}
       {sections.collage.enabled && (
         <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
-          <div className="max-w-3xl space-y-4 mb-10">
-            <h2 className="text-3xl sm:text-5xl font-bold">{sections.collage.title}</h2>
-            <div className="space-y-2 text-sm sm:text-base text-neutral-600 leading-relaxed">
-              <p>
-                <strong className="text-[#171717]">Inner Layer:</strong> {sections.collage.layer1}
-              </p>
-              <p>
-                <strong className="text-[#171717]">Middle Layer:</strong> {sections.collage.layer2}
-              </p>
-              <p>
-                <strong className="text-[#171717]">Outer Layer:</strong> {sections.collage.layer3}
-              </p>
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 items-start mb-10">
+            <div className="lg:col-span-5 space-y-4">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-neutral-500">
+                3-Layer Clad Engineering
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-bold leading-tight">
+                {sections.collage.title}
+              </h2>
+              <div className="pt-1">
+                <Link
+                  to="/collections/honeycomb"
+                  className="inline-block px-6 py-3 rounded-full text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition"
+                  style={{ backgroundColor: colors.primary }}
+                >
+                  Explore 3-Layer Cookware
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-3">
+              {[
+                { num: '01', label: 'Inner Layer', text: sections.collage.layer1 },
+                { num: '02', label: 'Middle Layer', text: sections.collage.layer2 },
+                { num: '03', label: 'Outer Layer', text: sections.collage.layer3 },
+              ].map((layer) => (
+                <div
+                  key={layer.num}
+                  className="p-4 sm:p-5 rounded-2xl border border-neutral-200/80 flex items-start gap-4"
+                  style={{ backgroundColor: colors.cardSurface }}
+                >
+                  <span className="w-8 h-8 rounded-full bg-[#171717] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {layer.num}
+                  </span>
+                  <div className="text-sm sm:text-base text-neutral-600 leading-relaxed">
+                    <strong className="text-[#171717]">{layer.label}:</strong> {layer.text}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
