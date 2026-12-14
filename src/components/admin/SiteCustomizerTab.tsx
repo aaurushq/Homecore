@@ -145,7 +145,7 @@ export const SiteCustomizerTab: React.FC = () => {
   React.useEffect(() => {
     if (!autoSync || !isDirtyRef.current) return;
     const t = window.setTimeout(() => {
-      updateSiteConfig(draft, true);
+      updateSiteConfig({ ...draft, categories: siteConfig.categories }, true);
       isDirtyRef.current = false;
     }, 450);
     return () => window.clearTimeout(t);
@@ -154,7 +154,7 @@ export const SiteCustomizerTab: React.FC = () => {
 
   const handleSave = () => {
     isDirtyRef.current = false;
-    updateSiteConfig(draft);
+    updateSiteConfig({ ...draft, categories: siteConfig.categories });
   };
 
   const handleReset = () => {

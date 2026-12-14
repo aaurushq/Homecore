@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { CATEGORIES, COLLECTIONS } from '../data/catalog';
+import { COLLECTIONS } from '../data/catalog';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
 
 export const ShopPage: React.FC = () => {
-  const { products } = useStore();
+  const { products, categories } = useStore();
   const { slug: collectionSlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -112,7 +112,7 @@ export const ShopPage: React.FC = () => {
                 >
                   All Categories
                 </button>
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <button
                     key={c.slug}
                     type="button"

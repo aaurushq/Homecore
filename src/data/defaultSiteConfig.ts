@@ -1,4 +1,5 @@
 import type { SiteConfig } from '../types/siteConfig';
+import { CATEGORIES } from './catalog';
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   brand: {
@@ -193,4 +194,5 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       pinterest: 'https://pinterest.com',
     },
   },
+  categories: CATEGORIES,
 };

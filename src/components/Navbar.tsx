@@ -10,7 +10,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { CATEGORIES, COLLECTIONS } from '../data/catalog';
+import { COLLECTIONS } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 
 export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => {
@@ -49,7 +49,7 @@ export const BrandLogo: React.FC<{ light?: boolean }> = ({ light = false }) => {
 };
 
 export const Navbar: React.FC = () => {
-  const { cartCount, wishlist, setCartOpen, setSearchOpen, siteConfig, user } = useStore();
+  const { cartCount, wishlist, setCartOpen, setSearchOpen, siteConfig, categories, user } = useStore();
   const [openMenu, setOpenMenu] = useState<'shop' | 'category' | 'collection' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -91,25 +91,23 @@ export const Navbar: React.FC = () => {
             </Link>
             {openMenu === 'shop' && (
               <div className="absolute left-0 top-full w-64 bg-white rounded-2xl shadow-xl border border-neutral-200 p-3 space-y-1">
-                {[
-                  { label: 'Tawa', to: '/shop?category=roti-tawa' },
-                  { label: 'Tasra & Tadka Pan', to: '/shop?category=tasra-tadka' },
-                  { label: 'Fry Pan', to: '/shop?category=fry-pan' },
-                  { label: 'Kadai', to: '/shop?category=kadai' },
-                  { label: 'Tea Pan / Sauce Pan', to: '/shop?category=sauce-pan' },
-                  { label: 'Biryani Pot / Casserole', to: '/shop?category=casserole' },
-                  { label: 'Super Cuker™ Cooker', to: '/shop?category=pressure-cooker' },
-                  { label: 'All Cookware', to: '/shop' },
-                ].map((item) => (
+                {categories.map((cat) => (
                   <Link
-                    key={item.label}
-                    to={item.to}
+                    key={cat.slug}
+                    to={`/shop?category=${cat.slug}`}
                     onClick={() => setOpenMenu(null)}
                     className="block px-3.5 py-2 rounded-xl text-sm font-medium text-[#171717] hover:bg-neutral-100 transition"
                   >
-                    {item.label}
+                    {cat.name}
                   </Link>
                 ))}
+                <Link
+                  to="/shop"
+                  onClick={() => setOpenMenu(null)}
+                  className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-[#171717] hover:bg-neutral-100 transition border-t border-neutral-100 mt-1 pt-2.5"
+                >
+                  All Cookware
+                </Link>
               </div>
             )}
           </div>
@@ -129,24 +127,30 @@ export const Navbar: React.FC = () => {
             </Link>
             {openMenu === 'category' && (
               <div className="absolute left-1/2 -translate-x-1/2 top-full w-[540px] bg-white rounded-2xl shadow-xl border border-neutral-200 p-4 grid grid-cols-2 gap-2.5">
-                {CATEGORIES.map((cat) => (
-                  <Link
-                    key={cat.slug}
-                    to={`/shop?category=${cat.slug}`}
-                    onClick={() => setOpenMenu(null)}
-                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 transition"
-                  >
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      className="w-11 h-11 rounded-lg object-cover bg-[#FAFAFA]"
-                    />
-                    <div>
-                      <div className="text-sm font-semibold text-[#171717]">{cat.name}</div>
-                      <div className="text-xs text-neutral-500">{cat.itemCountLabel}</div>
-                    </div>
-                  </Link>
-                ))}
+                {categories.length === 0 ? (
+                  <div className="col-span-2 text-center py-6 text-xs text-neutral-500">
+                    No categories configured yet.
+                  </div>
+                ) : (
+                  categories.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      to={`/shop?category=${cat.slug}`}
+                      onClick={() => setOpenMenu(null)}
+                      className="flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 transition"
+                    >
+                      <img
+                        src={cat.image || '/images/prod-honeycomb-kadai.webp'}
+                        alt={cat.name}
+                        className="w-11 h-11 rounded-lg object-cover bg-[#FAFAFA]"
+                      />
+                      <div>
+                        <div className="text-sm font-semibold text-[#171717]">{cat.name}</div>
+                        <div className="text-xs text-neutral-500">{cat.itemCountLabel}</div>
+                      </div>
+                    </Link>
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -296,6 +300,25 @@ export const Navbar: React.FC = () => {
                   </Link>
                 ))}
               </div>
+              {categories.length > 0 && (
+                <div className="pb-5 pt-3 border-t border-neutral-100">
+                  <p className="px-3.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2">
+                    Shop By Category
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 px-2">
+                    {categories.map((cat) => (
+                      <Link
+                        key={cat.slug}
+                        to={`/shop?category=${cat.slug}`}
+                        onClick={() => setMobileOpen(false)}
+                        className="px-3 py-1.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-medium text-[#171717]"
+                      >
+                        {cat.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="pt-4 border-t border-neutral-200 text-xs text-neutral-500">
               <p className="font-semibold text-[#171717]">Customer Support</p>

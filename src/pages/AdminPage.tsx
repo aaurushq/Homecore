@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileText,
   IndianRupee,
+  Layers,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -26,19 +27,27 @@ import {
   X,
   Pencil,
 } from 'lucide-react';
-import { CATEGORIES, formatINR, getDiscountPercent } from '../data/catalog';
+import { formatINR, getDiscountPercent } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import { SiteCustomizerTab } from '../components/admin/SiteCustomizerTab';
 import { RazorpaySettingsCard } from '../components/admin/RazorpaySettingsCard';
 import { EmailSettingsCard } from '../components/admin/EmailSettingsCard';
 import { openOrderInvoice } from '../lib/invoicePrint';
 import { uploadStoreImage } from '../lib/storageUpload';
-import type { CategorySlug, CouponRule, MaterialType, OrderRecord, Product } from '../types/store';
+import type {
+  CategoryInfo,
+  CategorySlug,
+  CouponRule,
+  MaterialType,
+  OrderRecord,
+  Product,
+} from '../types/store';
 
 type AdminTab =
   | 'overview'
   | 'customizer'
   | 'products'
+  | 'categories'
   | 'orders'
   | 'coupons'
   | 'inquiries'
@@ -68,6 +77,10 @@ const ORDER_STATUSES: OrderRecord['status'][] = [
 export const AdminPage: React.FC = () => {
   const {
     siteConfig,
+    categories,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     products,
     orders,
     coupons,
@@ -111,7 +124,7 @@ export const AdminPage: React.FC = () => {
   const [pShortName, setPShortName] = useState('');
   const [pSubtitle, setPSubtitle] = useState('');
   const [pBadge, setPBadge] = useState('');
-  const [pCategory, setPCategory] = useState<CategorySlug>('kadai');
+  const [pCategory, setPCategory] = useState<CategorySlug>(() => categories[0]?.slug || 'kadai');
   const [pCollection, setPCollection] = useState<Product['collection']>('honeycomb');
   const [pMaterial, setPMaterial] = useState<MaterialType>('Honeycomb Triply');
   const [pCooktops, setPCooktops] = useState('Gas, Induction, Ceramic');
@@ -178,6 +191,67 @@ export const AdminPage: React.FC = () => {
   const [cValue, setCValue] = useState('15');
   const [cMin, setCMin] = useState('1999');
   const [cLabel, setCLabel] = useState('');
+
+  // Category Form State
+  const [editingCatSlug, setEditingCatSlug] = useState<string | null>(null);
+  const [catName, setCatName] = useState('');
+  const [catSlug, setCatSlug] = useState('');
+  const [catTagline, setCatTagline] = useState('');
+  const [catCountLabel, setCatCountLabel] = useState('');
+  const [catImage, setCatImage] = useState('/images/prod-honeycomb-kadai.webp');
+  const [catUploading, setCatUploading] = useState(false);
+
+  const resetCategoryForm = () => {
+    setEditingCatSlug(null);
+    setCatName('');
+    setCatSlug('');
+    setCatTagline('');
+    setCatCountLabel('');
+    setCatImage('/images/prod-honeycomb-kadai.webp');
+  };
+
+  const handleEditCategory = (cat: CategoryInfo) => {
+    setEditingCatSlug(cat.slug);
+    setCatName(cat.name);
+    setCatSlug(cat.slug);
+    setCatTagline(cat.tagline);
+    setCatCountLabel(cat.itemCountLabel);
+    setCatImage(cat.image || '/images/prod-honeycomb-kadai.webp');
+  };
+
+  const handleUploadCategoryImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCatUploading(true);
+    const res = await uploadStoreImage(file, 'banners');
+    setCatUploading(false);
+    if (res.ok) {
+      setCatImage(res.url);
+      showToast('Category photo uploaded to cloud!');
+    } else {
+      showToast(`Upload failed: ${res.error}`);
+    }
+  };
+
+  const handleSaveCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = catName.trim();
+    if (!cleanName) return;
+    const payload: CategoryInfo = {
+      name: cleanName,
+      slug: catSlug.trim() || cleanName,
+      tagline: catTagline.trim() || 'Premium Triply Cookware Collection',
+      itemCountLabel: catCountLabel.trim() || 'New Collection',
+      image: catImage.trim() || '/images/prod-honeycomb-kadai.webp',
+    };
+    if (editingCatSlug) {
+      updateCategory(editingCatSlug, payload);
+    } else {
+      addCategory(payload);
+    }
+    resetCategoryForm();
+  };
 
   const totalRevenue = useMemo(
     () => orders.reduce((sum, o) => sum + o.total, 0),
@@ -272,7 +346,7 @@ export const AdminPage: React.FC = () => {
     setPShortName('');
     setPSubtitle('Honeycomb Triply · Gas & Induction Compatible · 5-Year Warranty');
     setPBadge('');
-    setPCategory('kadai');
+    setPCategory(categories[0]?.slug || 'cookware');
     setPCollection('honeycomb');
     setPMaterial('Honeycomb Triply');
     setPCooktops('Gas, Induction, Ceramic');
@@ -350,7 +424,7 @@ export const AdminPage: React.FC = () => {
 
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    const catInfo = CATEGORIES.find((c) => c.slug === pCategory);
+    const catInfo = categories.find((c) => c.slug === pCategory);
     const builtVariants = pVariants
       .filter((v) => v.label.trim().length > 0)
       .map((v, idx) => {
@@ -455,7 +529,7 @@ export const AdminPage: React.FC = () => {
           pSubtitle.trim() ||
           `${pMaterial} · Gas & Induction Compatible · ${pWarranty}-Year Warranty`,
         category: pCategory,
-        categoryLabel: catInfo?.name || 'Cookware',
+        categoryLabel: catInfo?.name || pCategory || 'Cookware',
         collection: pCollection,
         material: pMaterial,
         badge: resolvedBadge || 'New Arrival',
@@ -643,6 +717,7 @@ export const AdminPage: React.FC = () => {
               { id: 'overview', label: 'Overview', icon: LayoutDashboard },
               { id: 'customizer', label: 'Customizer (A–Z)', icon: Paintbrush },
               { id: 'products', label: `Products (${products.length})`, icon: ShoppingBag },
+              { id: 'categories', label: `Categories (${categories.length})`, icon: Layers },
               { id: 'orders', label: `Orders (${orders.length})`, icon: Package },
               { id: 'coupons', label: `Coupons (${coupons.length})`, icon: Tag },
               {
@@ -694,7 +769,7 @@ export const AdminPage: React.FC = () => {
                   {
                     label: 'Active Products',
                     value: String(products.length),
-                    sub: `${CATEGORIES.length} categories`,
+                    sub: `${categories.length} categories`,
                     icon: ShoppingBag,
                   },
                   {
@@ -1167,6 +1242,226 @@ export const AdminPage: React.FC = () => {
             </div>
           )}
 
+          {/* 3B. CATEGORIES TAB */}
+          {activeTab === 'categories' && (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-bold text-base">
+                      Storefront Categories ({categories.length})
+                    </h2>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Add, rename, or delete categories. Synced live across Navbar menus, Shop filters, and all devices.
+                    </p>
+                  </div>
+                </div>
+
+                {categories.length === 0 ? (
+                  <div className="py-10 text-center rounded-xl border border-dashed border-neutral-300 bg-[#FAFAFA] space-y-2">
+                    <p className="text-sm font-semibold text-neutral-700">No categories yet</p>
+                    <p className="text-xs text-neutral-500">
+                      Create your first category using the form on the right.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {categories.map((cat) => {
+                      const prodCount = products.filter((p) => p.category === cat.slug).length;
+                      return (
+                        <div
+                          key={cat.slug}
+                          className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img
+                              src={cat.image || '/images/prod-honeycomb-kadai.webp'}
+                              alt={cat.name}
+                              className="w-12 h-12 rounded-xl object-cover bg-white border border-neutral-200 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-bold text-[#171717] truncate">
+                                  {cat.name}
+                                </p>
+                                <span className="px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-[10px] font-semibold text-neutral-600">
+                                  {prodCount} {prodCount === 1 ? 'product' : 'products'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-neutral-500 truncate mt-0.5">
+                                {cat.tagline} · <span className="font-mono">?category={cat.slug}</span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleEditCategory(cat)}
+                              className="p-2 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
+                              aria-label={`Edit ${cat.name}`}
+                              title="Edit Category"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingCatSlug === cat.slug) resetCategoryForm();
+                                deleteCategory(cat.slug);
+                              }}
+                              className="p-2 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 transition"
+                              aria-label={`Delete ${cat.name}`}
+                              title="Delete Category"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <form
+                onSubmit={handleSaveCategory}
+                className="lg:col-span-5 bg-white rounded-2xl border border-neutral-200 p-6 space-y-4 lg:sticky lg:top-24"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-bold text-base">
+                    {editingCatSlug ? 'Edit Category' : 'Add New Category'}
+                  </h2>
+                  {editingCatSlug && (
+                    <button
+                      type="button"
+                      onClick={resetCategoryForm}
+                      className="text-xs font-semibold text-neutral-500 hover:text-[#171717]"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">Category Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={catName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCatName(val);
+                      if (!editingCatSlug) {
+                        setCatSlug(
+                          val
+                            .toLowerCase()
+                            .trim()
+                            .replace(/[^a-z0-9]+/g, '-')
+                            .replace(/(^-|-$)/g, '')
+                        );
+                      }
+                    }}
+                    placeholder="e.g. Cast Iron Kadai or Bakeware"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">URL Slug</label>
+                  <input
+                    type="text"
+                    value={catSlug}
+                    onChange={(e) => setCatSlug(e.target.value)}
+                    placeholder="e.g. cast-iron-kadai (auto-generated)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono"
+                  />
+                  <p className="text-[11px] text-neutral-400 mt-1">
+                    Used for `/shop?category=...` filter links.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Tagline</label>
+                    <input
+                      type="text"
+                      value={catTagline}
+                      onChange={(e) => setCatTagline(e.target.value)}
+                      placeholder="e.g. Heavy-base slow cooking"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Count / Subtitle Label</label>
+                    <input
+                      type="text"
+                      value={catCountLabel}
+                      onChange={(e) => setCatCountLabel(e.target.value)}
+                      placeholder="e.g. 5+ Styles"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold">Category Photo</label>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={catImage || '/images/prod-honeycomb-kadai.webp'}
+                      alt="Preview"
+                      className="w-12 h-12 rounded-xl object-cover border border-neutral-200 bg-[#FAFAFA] shrink-0"
+                    />
+                    <div className="flex-1 flex flex-wrap gap-2">
+                      <select
+                        value={STUDIO_IMAGES.some((i) => i.url === catImage) ? catImage : '__custom__'}
+                        onChange={(e) => {
+                          if (e.target.value !== '__custom__') setCatImage(e.target.value);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-neutral-300 text-xs bg-white"
+                      >
+                        {STUDIO_IMAGES.map((img) => (
+                          <option key={img.url} value={img.url}>
+                            {img.label}
+                          </option>
+                        ))}
+                        {!STUDIO_IMAGES.some((i) => i.url === catImage) && (
+                          <option value="__custom__">Uploaded / Custom URL</option>
+                        )}
+                      </select>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-300 bg-[#FAFAFA] hover:bg-neutral-100 text-xs font-semibold cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{catUploading ? 'Uploading...' : 'Upload'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={catUploading}
+                          onChange={(e) => void handleUploadCategoryImage(e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={catImage}
+                    onChange={(e) => setCatImage(e.target.value)}
+                    placeholder="Or paste image URL..."
+                    className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-xs"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold transition inline-flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{editingCatSlug ? 'Save Category Changes' : 'Add Category Live'}</span>
+                </button>
+              </form>
+            </div>
+          )}
+
           {/* 5. INQUIRIES & CUSTOMERS TAB */}
           {activeTab === 'inquiries' && (
             <div className="space-y-6">
@@ -1390,17 +1685,39 @@ export const AdminPage: React.FC = () => {
 
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-bold mb-1">Category</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold">Category</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProductModalOpen(false);
+                      setActiveTab('categories');
+                    }}
+                    className="text-[11px] font-semibold text-[#E11D48] hover:underline"
+                  >
+                    Manage Categories →
+                  </button>
+                </div>
                 <select
                   value={pCategory}
                   onChange={(e) => setPCategory(e.target.value as CategorySlug)}
                   className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-xs"
                 >
-                  {CATEGORIES.map((c) => (
+                  {categories.map((c) => (
                     <option key={c.slug} value={c.slug}>
                       {c.name}
                     </option>
                   ))}
+                  {pCategory && !categories.some((c) => c.slug === pCategory) && (
+                    <option value={pCategory}>
+                      {editingProduct?.category === pCategory
+                        ? `${editingProduct.categoryLabel} (Archived)`
+                        : pCategory}
+                    </option>
+                  )}
+                  {categories.length === 0 && !pCategory && (
+                    <option value="cookware">Cookware</option>
+                  )}
                 </select>
               </div>
               <div>

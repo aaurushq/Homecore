@@ -5,6 +5,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '../lib/supabas
 import type { SiteConfig } from '../types/siteConfig';
 import type {
   CartItem,
+  CategoryInfo,
   CouponRule,
   CustomerProfile,
   CustomerUser,
@@ -16,6 +17,10 @@ import type {
 
 interface StoreContextValue {
   siteConfig: SiteConfig;
+  categories: CategoryInfo[];
+  addCategory: (category: CategoryInfo) => CategoryInfo;
+  updateCategory: (prevSlug: string, updated: CategoryInfo) => void;
+  deleteCategory: (slug: string) => void;
   updateSiteConfig: (next: SiteConfig, silent?: boolean) => void;
   resetSiteConfig: () => void;
   products: Product[];
@@ -122,7 +127,19 @@ function mergeSiteConfig(saved: Partial<SiteConfig>): SiteConfig {
     hero: { ...DEFAULT_SITE_CONFIG.hero, ...(saved.hero || {}) },
     sections: { ...DEFAULT_SITE_CONFIG.sections, ...(saved.sections || {}) },
     footer: { ...DEFAULT_SITE_CONFIG.footer, ...(saved.footer || {}) },
+    categories: Array.isArray(saved.categories)
+      ? saved.categories
+      : DEFAULT_SITE_CONFIG.categories,
   };
+}
+
+function toCategorySlug(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return cleaned || 'category';
 }
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -1155,6 +1172,71 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
   };
 
+  const categories = useMemo(
+    () => (Array.isArray(siteConfig.categories) ? siteConfig.categories : DEFAULT_SITE_CONFIG.categories),
+    [siteConfig.categories]
+  );
+
+  const addCategory = (category: CategoryInfo): CategoryInfo => {
+    const base = toCategorySlug(category.slug || category.name);
+    let candidate = base;
+    let counter = 2;
+    while (categories.some((c) => c.slug === candidate)) {
+      candidate = `${base}-${counter++}`;
+    }
+    const normalized: CategoryInfo = { ...category, slug: candidate };
+    updateSiteConfig({ ...siteConfig, categories: [...categories, normalized] }, true);
+    showToast(`Category "${normalized.name}" added live`);
+    return normalized;
+  };
+
+  const updateCategory = (prevSlug: string, updated: CategoryInfo) => {
+    const base = toCategorySlug(updated.slug || updated.name);
+    let candidate = base;
+    let counter = 2;
+    while (candidate !== prevSlug && categories.some((c) => c.slug === candidate)) {
+      candidate = `${base}-${counter++}`;
+    }
+    const nextCat: CategoryInfo = { ...updated, slug: candidate };
+    const nextCategories = categories.map((c) => (c.slug === prevSlug ? nextCat : c));
+    updateSiteConfig({ ...siteConfig, categories: nextCategories }, true);
+
+    const affected = products.filter((p) => p.category === prevSlug);
+    if (affected.length > 0) {
+      const updatedAffected = affected.map((p) => ({
+        ...p,
+        category: nextCat.slug,
+        categoryLabel: nextCat.name,
+      }));
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.category === prevSlug
+            ? { ...p, category: nextCat.slug, categoryLabel: nextCat.name }
+            : p
+        )
+      );
+      void supabase.from('products').upsert(
+        updatedAffected.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          category: p.category,
+          collection: p.collection,
+          data: p,
+          updated_at: new Date().toISOString(),
+        })),
+        { onConflict: 'id' }
+      );
+    }
+    showToast(`Category "${nextCat.name}" updated live`);
+  };
+
+  const deleteCategory = (slug: string) => {
+    const target = categories.find((c) => c.slug === slug);
+    const nextCategories = categories.filter((c) => c.slug !== slug);
+    updateSiteConfig({ ...siteConfig, categories: nextCategories }, true);
+    showToast(target ? `Category "${target.name}" deleted live` : 'Category deleted live');
+  };
+
   const syncAllToCloud = async () => {
     setCloudStatus('syncing');
     const ops = [
@@ -1244,6 +1326,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <StoreContext.Provider
       value={{
         siteConfig,
+        categories,
+        addCategory,
+        updateCategory,
+        deleteCategory,
         updateSiteConfig,
         resetSiteConfig,
         products,

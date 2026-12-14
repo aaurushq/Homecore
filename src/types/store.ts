@@ -1,15 +1,6 @@
 export type MaterialType = 'Honeycomb Triply' | 'Triply Stainless Steel' | 'Cast & Steel' | 'Combo Set';
 
-export type CategorySlug =
-  | 'kadai'
-  | 'fry-pan'
-  | 'roti-tawa'
-  | 'pressure-cooker'
-  | 'sauce-pan'
-  | 'casserole'
-  | 'tasra-tadka'
-  | 'combos'
-  | 'utensils';
+export type CategorySlug = string;
 
 export interface ProductVariant {
   id: string;

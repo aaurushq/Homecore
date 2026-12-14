@@ -1,3 +1,5 @@
+import type { CategoryInfo } from './store';
+
 export interface AnnouncementSlideConfig {
   text: string;
   highlight: string;
@@ -137,4 +139,5 @@ export interface SiteConfig {
       pinterest: string;
     };
   };
+  categories: CategoryInfo[];
 }
