@@ -148,7 +148,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(() =>
     safeLoad('hc_coupon', null)
   );
-  const [cartOpen, setCartOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem('hc_cart_open') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -463,6 +469,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     localStorage.setItem('hc_cart', JSON.stringify(cart));
   }, [cart]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('hc_cart_open', cartOpen ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [cartOpen]);
 
   useEffect(() => {
     localStorage.setItem('hc_wishlist', JSON.stringify(wishlist));

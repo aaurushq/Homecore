@@ -23,7 +23,7 @@ export const ProductDetailPage: React.FC = () => {
   const { products, addToCart, toggleWishlist, wishlist, customReviews, addReview } = useStore();
 
   const product = products.find((p) => p.slug === slug) || products[0];
-  const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0].id);
+  const [selectedVariantId, setSelectedVariantId] = useState(product?.variants[0]?.id || '');
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'care' | 'warranty'>('specs');
@@ -35,6 +35,23 @@ export const ProductDetailPage: React.FC = () => {
   const [revRating, setRevRating] = useState(5);
   const [revTitle, setRevTitle] = useState('');
   const [revComment, setRevComment] = useState('');
+
+  if (!product) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="text-2xl font-bold">Loading Product...</h1>
+        <p className="text-sm text-neutral-500">
+          Browse our cookware catalog if this item is no longer listed.
+        </p>
+        <Link
+          to="/shop"
+          className="inline-block px-6 py-3 rounded-full bg-[#171717] text-white text-xs font-bold"
+        >
+          Shop Cookware
+        </Link>
+      </div>
+    );
+  }
 
   const variant =
     product.variants.find((v) => v.id === selectedVariantId) || product.variants[0];
