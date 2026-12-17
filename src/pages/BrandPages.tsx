@@ -93,7 +93,7 @@ export const CorporateGiftingPage: React.FC = () => {
             Thoughtful Gifts Built for Everyday Health.
           </h1>
           <p className="text-sm text-white/75 leading-relaxed max-w-xl">
-            From Diwali corporate hampers to wedding trousseau sets, Homecores offers custom
+            From Diwali corporate hampers to wedding trousseau sets, Homicores offers custom
             laser-engraved branding, GST invoicing, and pan-India doorstep dispatch for orders of
             15+ units.
           </p>
@@ -381,7 +381,7 @@ export const PolicyPage: React.FC = () => {
       sections: [
         [
           'Warranty Eligibility',
-          'Homecores 5-year and 10-year warranties cover domestic household cooking use against manufacturing defects, delamination, and rivet failure.',
+          'Homicores 5-year and 10-year warranties cover domestic household cooking use against manufacturing defects, delamination, and rivet failure.',
         ],
         [
           'Governing Law',

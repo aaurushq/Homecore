@@ -159,7 +159,7 @@ export const QuickViewModal: React.FC = () => {
             </Link>
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#5C5B57]">
               <ShieldCheck className="w-3.5 h-3.5 text-[#B87333]" />
-              {quickViewProduct.warrantyYears}-Year Homecores Warranty · Free Shipping ₹1,499+
+              {quickViewProduct.warrantyYears}-Year Homicores Warranty · Free Shipping ₹1,499+
             </p>
           </div>
         </div>

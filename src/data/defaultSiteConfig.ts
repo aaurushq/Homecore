@@ -3,10 +3,10 @@ import { CATEGORIES } from './catalog';
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   brand: {
-    name: 'HOMECORES',
+    name: 'HOMICORES',
     showLogoIcon: true,
-    legalName: 'HOMECORES Kitchenware',
-    email: 'info@homecores.in',
+    legalName: 'HOMICORES Kitchenware',
+    email: 'info@homicores.com',
     supportPhone: '+91 77270 69854',
     hours: 'MON - SAT 09:00 Hrs to 19:00 Hrs',
     address: 'Shop No. 26/27, Survey No. 824, Parshwanath 9, Near Bidco Corner, Palghar West, Maharashtra - 401404',
@@ -131,7 +131,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       card1Title: 'Zero Oil Cooking',
       card1Image: '/images/hero-zero-oil.webp',
       card2Image: '/images/prod-honeycomb-kadai.webp',
-      card3Title: "Well Day Spend with HOMECORES's TRIPLY",
+      card3Title: "Well Day Spend with HOMICORES's TRIPLY",
       card3Image: '/images/hero-cookware.webp',
       card4Image: '/images/prod-pressure-cooker.webp',
     },
@@ -145,8 +145,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     },
     innovationStory: {
       enabled: true,
-      title: 'For decades the cookware industry lacked innovation. HOMECORES changed all that.',
-      body: "That's why we decided to reinvent premium cookware. HOMECORES's Honey Comb cookware brings together the performance of stainless steel, the durability and the convenience of nonstick. The result is cookware that performs to Michelin chef standards, with the cleanup convenience you need at home. Now you can unleash your potential in the kitchen without limits.",
+      title: 'For decades the cookware industry lacked innovation. HOMICORES changed all that.',
+      body: "That's why we decided to reinvent premium cookware. HOMICORES's Honey Comb cookware brings together the performance of stainless steel, the durability and the convenience of nonstick. The result is cookware that performs to Michelin chef standards, with the cleanup convenience you need at home. Now you can unleash your potential in the kitchen without limits.",
       ctaText: 'Explore Now',
       ctaLink: '/shop',
     },
@@ -172,7 +172,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   footer: {
     description:
       "India's leading zero-oil Triply Stainless Steel & Laser-Etched Honey Comb cookware brand.",
-    copyrightText: 'HOMECORES All Rights Reserved.',
+    copyrightText: 'HOMICORES All Rights Reserved.',
     perks: [
       {
         title: 'Customer service',

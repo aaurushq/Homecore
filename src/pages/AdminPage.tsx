@@ -595,7 +595,7 @@ export const AdminPage: React.FC = () => {
             <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
               Restricted Access
             </p>
-            <h1 className="text-2xl font-bold mt-1">HOMECORES Portal Sign-In</h1>
+            <h1 className="text-2xl font-bold mt-1">HOMICORES Portal Sign-In</h1>
             <p className="text-xs text-neutral-500 mt-1">
               Authorized administrators only. Unauthorized access attempts are rate-limited.
             </p>

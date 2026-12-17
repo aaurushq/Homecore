@@ -480,7 +480,7 @@ export const ProductDetailPage: React.FC = () => {
             rows={3}
             value={revComment}
             onChange={(e) => setRevComment(e.target.value)}
-            placeholder="Share your cooking experience with Homecores..."
+            placeholder="Share your cooking experience with Homicores..."
             className="w-full px-3.5 py-2.5 rounded-xl border border-black/15 text-xs focus:outline-none focus:border-[#B87333]"
           />
           <button

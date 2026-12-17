@@ -1,10 +1,10 @@
 import type { CategoryInfo, CollectionInfo, Product } from '../types/store';
 
 export const BRAND = {
-  name: 'HOMECORES',
-  legalName: 'HOMECORES Kitchenware',
+  name: 'HOMICORES',
+  legalName: 'HOMICORES Kitchenware',
   tagline: "India's Leading Honey Comb Stainless Steel Cookware Brand",
-  email: 'info@homecores.in',
+  email: 'info@homicores.com',
   supportPhone: '+91 77270 69854',
   hours: 'MON - SAT 09:00 Hrs to 19:00 Hrs',
   address: 'Shop No. 26/27, Survey No. 824, Parshwanath 9, Near Bidco Corner, Palghar West, Maharashtra - 401404',
@@ -164,7 +164,7 @@ export const PRODUCTS: Product[] = [
       'Food-grade 18/8 SS 304 inner layer with zero chemical contact',
       'Encapsulated aluminum core eliminates bottom scorching',
       'AISI 430 magnetic induction outer base',
-      '10-Year Homecores Manufacturer Warranty',
+      '10-Year Homicores Manufacturer Warranty',
     ],
     variants: [
       { id: 'sc-3l', label: '3 Litre', capacityOrSize: '3.0 L (2–3 Persons)', price: 3499, mrp: 5499, sku: 'HC-SC-3L', weight: '2.10 kg' },
@@ -238,7 +238,7 @@ export const PRODUCTS: Product[] = [
     cooktops: ['Gas', 'Induction', 'Ceramic'],
     images: ['/images/prod-honeycomb-frypan.webp', '/images/hero-zero-oil.webp'],
     description:
-      'Homecores signature Triply Honey Comb Fry Pan delivers Michelin-chef stainless steel searing with the quick cleanup of nonstick. Ideal for omelettes, chillas, cutlets, and sautés.',
+      'Homicores signature Triply Honey Comb Fry Pan delivers Michelin-chef stainless steel searing with the quick cleanup of nonstick. Ideal for omelettes, chillas, cutlets, and sautés.',
     highlights: [
       'Zero-oil healthy cooking with steam-lift honeycomb valleys',
       'Stay-cool cast stainless steel riveted handle',
@@ -316,7 +316,7 @@ export const PRODUCTS: Product[] = [
     highlights: [
       '50% faster heat conduction via encapsulated aluminum core',
       'Flared drip-free pouring rim and riveted side handles',
-      'Dishwasher safe and 5-Year Homecores Warranty',
+      'Dishwasher safe and 5-Year Homicores Warranty',
     ],
     variants: [
       { id: 'tk-22', label: '22 cm (2.2 L)', capacityOrSize: '22 cm', price: 1599, mrp: 3190, sku: 'HC-TK-22', weight: '1.45 kg' },
@@ -573,12 +573,12 @@ export const TESTIMONIALS: Array<{ id: string; name: string; quote: string; rati
 
 export const FAQS = [
   {
-    q: 'What makes Homecores Honey Comb Triply different from regular non-stick cookware?',
-    a: 'Traditional non-stick pans coat aluminum with synthetic PTFE/Teflon that peels over time. Homecores bonds 3 metal layers (18/8 SS 304, Aluminum Core, AISI 430 magnetic steel) with a laser-etched hexagonal stainless grid for zero-oil release and metal-spatula durability.',
+    q: 'What makes Homicores Honey Comb Triply different from regular non-stick cookware?',
+    a: 'Traditional non-stick pans coat aluminum with synthetic PTFE/Teflon that peels over time. Homicores bonds 3 metal layers (18/8 SS 304, Aluminum Core, AISI 430 magnetic steel) with a laser-etched hexagonal stainless grid for zero-oil release and metal-spatula durability.',
   },
   {
-    q: 'Are all Homecores products induction and gas compatible?',
-    a: 'Yes! Every Homecores vessel—including our compact 11 cm Tadka Pan—features an AISI 430 magnetic outer layer compatible with Induction, Gas, Ceramic, and Halogen cooktops.',
+    q: 'Are all Homicores products induction and gas compatible?',
+    a: 'Yes! Every Homicores vessel—including our compact 11 cm Tadka Pan—features an AISI 430 magnetic outer layer compatible with Induction, Gas, Ceramic, and Halogen cooktops.',
   },
   {
     q: 'How fast is shipping and what is your warranty?',

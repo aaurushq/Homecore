@@ -204,7 +204,7 @@ export const EmailSettingsCard: React.FC = () => {
               type="email"
               value={adminEmail}
               onChange={(e) => setAdminEmail(e.target.value)}
-              placeholder="info@homecores.in"
+              placeholder="info@homicores.com"
               className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:border-[#171717]"
             />
           </div>

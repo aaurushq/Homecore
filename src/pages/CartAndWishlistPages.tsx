@@ -36,7 +36,7 @@ export const CartPage: React.FC = () => {
         <div className="w-20 h-20 mx-auto rounded-full bg-[#F3F1EC] flex items-center justify-center text-[#B87333]">
           <ShoppingBag className="w-9 h-9" />
         </div>
-        <h1 className="text-3xl font-extrabold">Your Homecores Bag is Empty</h1>
+        <h1 className="text-3xl font-extrabold">Your Homicores Bag is Empty</h1>
         <p className="text-sm text-[#5C5B57]">
           Upgrade your kitchen with zero-oil Honeycomb and 3-layer Triply Stainless Steel cookware.
         </p>
@@ -195,7 +195,7 @@ export const CartPage: React.FC = () => {
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-[#5C5B57]">
             <ShieldCheck className="w-4 h-4 text-[#B87333]" />
-            Protected by 5–10 Yr Homecores Warranty
+            Protected by 5–10 Yr Homicores Warranty
           </p>
         </div>
       </div>
