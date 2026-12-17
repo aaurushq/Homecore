@@ -101,6 +101,10 @@ export interface OrderRecord {
   courierName?: string;
   trackingNumber?: string;
   trackingUrl?: string;
+  shiprocketOrderId?: number;
+  shiprocketShipmentId?: number;
+  labelUrl?: string;
+  pickupStatus?: string;
   customer: {
     fullName: string;
     email: string;

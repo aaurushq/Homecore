@@ -85,6 +85,10 @@ interface StoreContextValue {
     orderId: string,
     tracking: { courierName: string; trackingNumber: string; trackingUrl: string }
   ) => void;
+  scheduleShiprocketPickup: (
+    orderId: string,
+    forceManual?: boolean
+  ) => Promise<{ ok: boolean; message?: string; skipped?: boolean }>;
   addCoupon: (coupon: CouponRule) => void;
   toggleCouponActive: (code: string) => void;
   deleteCoupon: (code: string) => void;
@@ -283,7 +287,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       supabase
         .from('orders')
         .select(
-          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,customer'
+          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,shiprocket_order_id,shiprocket_shipment_id,label_url,pickup_status,customer'
         )
         .order('created_at', { ascending: false }),
       supabase
@@ -310,6 +314,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           courierName: o.courier_name ? String(o.courier_name) : undefined,
           trackingNumber: o.tracking_number ? String(o.tracking_number) : undefined,
           trackingUrl: o.tracking_url ? String(o.tracking_url) : undefined,
+          shiprocketOrderId: o.shiprocket_order_id ? Number(o.shiprocket_order_id) : undefined,
+          shiprocketShipmentId: o.shiprocket_shipment_id
+            ? Number(o.shiprocket_shipment_id)
+            : undefined,
+          labelUrl: o.label_url ? String(o.label_url) : undefined,
+          pickupStatus: o.pickup_status ? String(o.pickup_status) : undefined,
           customer: o.customer as OrderRecord['customer'],
         }))
       );
@@ -342,7 +352,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       supabase
         .from('orders')
         .select(
-          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,customer'
+          'id,user_id,created_at_label,status,estimated_delivery,items,subtotal,discount,shipping,total,coupon_code,payment_method,courier_name,tracking_number,tracking_url,shiprocket_order_id,shiprocket_shipment_id,label_url,pickup_status,customer'
         )
         .eq('user_id', u.id)
         .order('created_at', { ascending: false }),
@@ -388,6 +398,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           courierName: o.courier_name ? String(o.courier_name) : undefined,
           trackingNumber: o.tracking_number ? String(o.tracking_number) : undefined,
           trackingUrl: o.tracking_url ? String(o.tracking_url) : undefined,
+          shiprocketOrderId: o.shiprocket_order_id ? Number(o.shiprocket_order_id) : undefined,
+          shiprocketShipmentId: o.shiprocket_shipment_id
+            ? Number(o.shiprocket_shipment_id)
+            : undefined,
+          labelUrl: o.label_url ? String(o.label_url) : undefined,
+          pickupStatus: o.pickup_status ? String(o.pickup_status) : undefined,
           customer: o.customer as OrderRecord['customer'],
         }))
       );
@@ -991,6 +1007,107 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
   };
 
+  const scheduleShiprocketPickup = async (
+    orderId: string,
+    forceManual = true
+  ): Promise<{ ok: boolean; message?: string; skipped?: boolean }> => {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        const msg = 'Admin session expired. Please re-login.';
+        if (forceManual) showToast(msg);
+        return { ok: false, message: msg };
+      }
+
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/schedule-shiprocket-pickup`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ orderId, forceManual }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = String(data?.error || 'Could not schedule Shiprocket pickup.');
+        if (data?.shiprocketShipmentId) {
+          setOrders((prev) =>
+            prev.map((o) =>
+              o.id === orderId
+                ? {
+                    ...o,
+                    shiprocketOrderId: data.shiprocketOrderId || o.shiprocketOrderId,
+                    shiprocketShipmentId: data.shiprocketShipmentId || o.shiprocketShipmentId,
+                    pickupStatus: 'AWB Pending',
+                  }
+                : o
+            )
+          );
+        }
+        showToast(msg);
+        return { ok: false, message: msg };
+      }
+
+      if (data?.skipped) {
+        return { ok: true, skipped: true, message: String(data.reason || '') };
+      }
+
+      const patch = {
+        courierName: data.courierName ? String(data.courierName) : undefined,
+        trackingNumber: data.trackingNumber ? String(data.trackingNumber) : undefined,
+        trackingUrl: data.trackingUrl ? String(data.trackingUrl) : undefined,
+        labelUrl: data.labelUrl ? String(data.labelUrl) : undefined,
+        pickupStatus: data.pickupStatus ? String(data.pickupStatus) : 'Scheduled',
+        shiprocketOrderId: data.shiprocketOrderId ? Number(data.shiprocketOrderId) : undefined,
+        shiprocketShipmentId: data.shiprocketShipmentId
+          ? Number(data.shiprocketShipmentId)
+          : undefined,
+      };
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                courierName: patch.courierName ?? o.courierName,
+                trackingNumber: patch.trackingNumber ?? o.trackingNumber,
+                trackingUrl: patch.trackingUrl ?? o.trackingUrl,
+                labelUrl: patch.labelUrl ?? o.labelUrl,
+                pickupStatus: patch.pickupStatus,
+                shiprocketOrderId: patch.shiprocketOrderId ?? o.shiprocketOrderId,
+                shiprocketShipmentId: patch.shiprocketShipmentId ?? o.shiprocketShipmentId,
+              }
+            : o
+        )
+      );
+      setCustomerOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                courierName: patch.courierName ?? o.courierName,
+                trackingNumber: patch.trackingNumber ?? o.trackingNumber,
+                trackingUrl: patch.trackingUrl ?? o.trackingUrl,
+              }
+            : o
+        )
+      );
+
+      const summary = patch.trackingNumber
+        ? `Pickup scheduled via ${patch.courierName || 'Shiprocket'} · AWB ${patch.trackingNumber}`
+        : `Shiprocket pickup scheduled for ${orderId}`;
+      showToast(summary);
+      return { ok: true, message: summary };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Shiprocket pickup request failed.';
+      if (forceManual) showToast(msg);
+      return { ok: false, message: msg };
+    }
+  };
+
   const updateOrderStatus = (orderId: string, status: OrderRecord['status']) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
     setCustomerOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
@@ -1013,6 +1130,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             },
             body: JSON.stringify({ orderId, eventType: 'order_status_updated' }),
           }).catch(() => null);
+
+          if (status === 'Packed') {
+            void scheduleShiprocketPickup(orderId, false);
+          }
         }
       });
   };
@@ -1384,6 +1505,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         deleteProduct,
         updateOrderStatus,
         updateOrderTracking,
+        scheduleShiprocketPickup,
         addCoupon,
         toggleCouponActive,
         deleteCoupon,

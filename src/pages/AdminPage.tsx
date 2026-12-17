@@ -32,6 +32,7 @@ import { useStore } from '../context/StoreContext';
 import { SiteCustomizerTab } from '../components/admin/SiteCustomizerTab';
 import { RazorpaySettingsCard } from '../components/admin/RazorpaySettingsCard';
 import { EmailSettingsCard } from '../components/admin/EmailSettingsCard';
+import { ShiprocketSettingsCard } from '../components/admin/ShiprocketSettingsCard';
 import { openOrderInvoice } from '../lib/invoicePrint';
 import { uploadStoreImage } from '../lib/storageUpload';
 import type {
@@ -98,6 +99,7 @@ export const AdminPage: React.FC = () => {
     deleteProduct,
     updateOrderStatus,
     updateOrderTracking,
+    scheduleShiprocketPickup,
     addCoupon,
     toggleCouponActive,
     deleteCoupon,
@@ -150,6 +152,21 @@ export const AdminPage: React.FC = () => {
   const [trackingDrafts, setTrackingDrafts] = useState<
     Record<string, { courierName: string; trackingNumber: string; trackingUrl: string }>
   >({});
+  const [dispatchingOrderId, setDispatchingOrderId] = useState<string | null>(null);
+
+  const handleManualPickup = async (orderId: string) => {
+    setDispatchingOrderId(orderId);
+    const res = await scheduleShiprocketPickup(orderId, true);
+    setDispatchingOrderId(null);
+    if (res.ok) {
+      setTrackingDrafts((prev) => {
+        if (!(orderId in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[orderId];
+        return copy;
+      });
+    }
+  };
 
   const getTrackingDraft = (o: OrderRecord) =>
     trackingDrafts[o.id] || {
@@ -1016,10 +1033,50 @@ export const AdminPage: React.FC = () => {
                         <span className="text-sm font-extrabold">{o.id}</span>
                         <span className="text-xs text-neutral-500 ml-3">{o.createdAt}</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-[#E11D48]">
                           {formatINR(o.total)}
                         </span>
+                        {o.pickupStatus && (
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                              o.pickupStatus === 'Scheduled'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            Pickup: {o.pickupStatus}
+                          </span>
+                        )}
+                        {o.labelUrl && (
+                          <a
+                            href={o.labelUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-neutral-300 bg-white hover:border-[#171717] text-xs font-semibold transition"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Shipping Label</span>
+                          </a>
+                        )}
+                        {o.pickupStatus !== 'Scheduled' && (
+                          <button
+                            type="button"
+                            disabled={dispatchingOrderId === o.id}
+                            onClick={() => void handleManualPickup(o.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#171717] hover:bg-neutral-800 text-white text-xs font-semibold transition disabled:opacity-50"
+                            title="Send order to Shiprocket & schedule courier pickup"
+                          >
+                            <Truck className={`w-3.5 h-3.5 ${dispatchingOrderId === o.id ? 'animate-pulse' : ''}`} />
+                            <span>
+                              {dispatchingOrderId === o.id
+                                ? 'Booking...'
+                                : o.shiprocketShipmentId
+                                  ? 'Retry Pickup'
+                                  : 'Auto Pickup'}
+                            </span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openOrderInvoice(o, siteConfig.brand)}
@@ -1555,6 +1612,7 @@ export const AdminPage: React.FC = () => {
           {activeTab === 'settings' && (
             <div className="space-y-6">
               <RazorpaySettingsCard />
+              <ShiprocketSettingsCard />
               <EmailSettingsCard />
 
               <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-6">
